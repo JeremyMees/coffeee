@@ -83,24 +83,19 @@ rules of issue #115 went live: 2,949 CDN requests.
   `/rss/`, `/graphql`, `/api/graphql`, `/backup/`, `/v2/`.
 
 Since #115, those paths get a 404 and `sitewatch` gets a 403 at the edge; see
-ADR 0014.
+ADR 0014. Checked on production after the same deploy: `/.env`, `/readme.html`,
+`/api/graphql` and `/feed/` answer `404` with `x-vercel-id: cdg1::…`, which
+names no function region, so no function started. `sitewatch` gets a `403`.
 
 ## Region
 
 The functions ran in `cdg1` (Paris) while Neon runs in AWS eu-central-1
 (Frankfurt). The function region is set to `fra1` in the Vercel dashboard
-(Settings → Functions), not in code; the project API reports
-`serverlessFunctionRegion: fra1`.
+(Settings → Functions), not in code.
 
-A redeploy from the dashboard does not apply it. On 28 November at 14:08 UTC
-production was redeployed from commit `ae196aa`, and `vercel inspect` still
-listed every function in `cdg1`, with responses carrying
-`x-vercel-id: cdg1::cdg1::…`. A redeploy reuses the existing build, and
-production is built by GitHub Actions (ADR 0003), so the region changes with the
-next push to `main`.
-
-Status: pending the next production deploy. Once it is live, a response should
-carry `x-vercel-id: cdg1::fra1::…`; record its date here.
+Since the production deploy of 28 November 2026 at 14:21 UTC (commit `156955f`),
+responses carry `x-vercel-id: cdg1::fra1::…`: the edge in Paris answers, and the
+function runs in Frankfurt.
 
 ## Measuring again
 
