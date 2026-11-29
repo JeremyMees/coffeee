@@ -147,7 +147,14 @@ Functions, not in code.
 
 Vercel's edge answers bots before a function starts: known scanner paths get a
 `404`, the `sitewatch` crawler gets a `403`, and signed-out page requests are
-sent to sign in. A Nitro middleware does the same on every other host. See
+sent to sign in. A Nitro middleware does the same on every other host. The
+sign-in, sign-up, forgot-password and reset-password pages are pre-rendered at
+build time and served from the CDN, with a content security policy that uses
+hashes instead of a nonce
+([ADR 0012](docs/adr/0012-security-headers-from-nuxt-security.md)). Their share
+preview points to the deployment that built them: `VERCEL_URL` on a preview, and
+`NUXT_PUBLIC_SITE_URL`, set as a build variable in the deploy workflow, in
+production. See
 [ADR 0014](docs/adr/0014-signed-out-visitors-skip-the-page-render.md). The
 baseline these changes are measured against, and how to measure it again, is in
 [docs/research/performance-baseline.md](docs/research/performance-baseline.md).

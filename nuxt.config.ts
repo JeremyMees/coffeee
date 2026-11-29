@@ -2,7 +2,12 @@ import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import { blobHost } from './shared/utils/photos.ts'
 import { botEdgeRoutes } from './shared/utils/bots.ts'
-import { signedOutEdgeRoutes } from './shared/utils/sign-in.ts'
+import { deploymentOrigin } from './shared/utils/deployment.ts'
+import {
+  signedOutEdgeRoutes,
+  signedOutUserEdgeRoute,
+  staticPublicPaths,
+} from './shared/utils/sign-in.ts'
 import { z } from 'zod'
 
 const photoHost = blobHost(process.env)
@@ -44,6 +49,18 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
+  routeRules: Object.fromEntries(
+    staticPublicPaths.map(path => [
+      path,
+      {
+        prerender: true,
+        security: {
+          headers: { contentSecurityPolicy: { 'script-src': ["'self'"] } },
+        },
+      },
+    ]),
+  ),
+
   runtimeConfig: {
     databaseUrl: z.string(),
     betterAuthSecret: z.string(),
@@ -55,6 +72,7 @@ export default defineNuxtConfig({
     emailFrom: z.string().default(''),
     vapidPrivateKey: z.string().default(''),
     public: {
+      siteUrl: z.string().default(deploymentOrigin(process.env)),
       vapidPublicKey: z.string().default(''),
       sentry: {
         dsn: z.string().default(''),
@@ -139,7 +157,11 @@ export default defineNuxtConfig({
     externals: { inline: ['xtend'] },
     vercel: {
       config: {
-        routes: [...botEdgeRoutes(), ...signedOutEdgeRoutes()] as never,
+        routes: [
+          ...botEdgeRoutes(),
+          ...signedOutEdgeRoutes(),
+          signedOutUserEdgeRoute(),
+        ] as never,
       },
     },
     storage: {

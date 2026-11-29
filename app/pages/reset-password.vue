@@ -4,6 +4,7 @@ import { useForm } from 'vee-validate'
 definePageMeta({ layout: false })
 
 const route = useRoute()
+const hydrated = useHydrated()
 const formError = ref('')
 
 const token = computed(() =>
@@ -41,7 +42,11 @@ useHead({ title: 'Pick a new password · Coffeee' })
         </CardTitle>
       </CardHeader>
       <CardContent class="flex flex-col gap-4">
-        <Alert v-if="!token" variant="destructive" data-testid="reset-expired">
+        <Alert
+          v-if="hydrated && !token"
+          variant="destructive"
+          data-testid="reset-expired"
+        >
           <AlertTitle>This link doesn't work anymore</AlertTitle>
           <AlertDescription>
             It expired or was already used.
@@ -54,7 +59,7 @@ useHead({ title: 'Pick a new password · Coffeee' })
           </AlertDescription>
         </Alert>
         <form
-          v-else
+          v-else-if="hydrated"
           class="flex flex-col gap-4"
           novalidate
           data-testid="reset-form"

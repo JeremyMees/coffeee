@@ -1,13 +1,24 @@
-const publicPaths = [
+export const staticPublicPaths = [
   '/sign-in',
   '/sign-up',
   '/forgot-password',
   '/reset-password',
-  '/invite/',
 ]
+
+const publicPaths = [...staticPublicPaths, '/invite/']
 
 export function isPublicPath(path: string) {
   return publicPaths.some(publicPath => path.startsWith(publicPath))
+}
+
+export function leavesWhenSignedIn(path: string) {
+  return staticPublicPaths.includes(path.split(/[?#]/)[0] ?? '')
+}
+
+export function safeRedirect(redirect: unknown) {
+  return typeof redirect === 'string' && /^\/(?![/\\])/.test(redirect)
+    ? redirect
+    : '/'
 }
 
 export function signInFor(fullPath: string): {
@@ -22,6 +33,8 @@ export function signInFor(fullPath: string): {
 
 export const sessionCookie = '__Secure-better-auth.session_token'
 
+const signedOut = [{ type: 'cookie', key: sessionCookie }]
+
 const skippedOnTheEdge = [
   'api/',
   '_',
@@ -29,8 +42,6 @@ const skippedOnTheEdge = [
 ]
 
 export function signedOutEdgeRoutes() {
-  const signedOut = [{ type: 'cookie', key: sessionCookie }]
-
   return [
     {
       src: '^/$',
@@ -45,4 +56,8 @@ export function signedOutEdgeRoutes() {
       headers: { Location: '/sign-in?redirect=/$1' },
     },
   ]
+}
+
+export function signedOutUserEdgeRoute() {
+  return { src: '^/api/me$', missing: signedOut, status: 401 }
 }

@@ -63,6 +63,7 @@ jobs:
             --env NUXT_PUBLIC_SENTRY_DSN=https://027c93533f9968657a54320ac0180b7c@o1373533.ingest.us.sentry.io/4512385079312384
             --env SENTRY_RELEASE=${{ github.sha }}
             --build-env SENTRY_RELEASE=${{ github.sha }}
+            --build-env NUXT_PUBLIC_SITE_URL=https://www.coffeee.app
             --build-env SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}
           vercel-token: ${{ secrets.VERCEL_TOKEN }}
           vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}

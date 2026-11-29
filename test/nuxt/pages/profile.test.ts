@@ -4,6 +4,7 @@ import App from '~/app.vue'
 import { useRouter } from '#imports'
 import { byTestId, forgetInstall, onDevice, tid } from '../fixtures'
 import { failRequest, holdRequest, scenario, signIn } from '../server'
+import { server } from '#test/nuxt/server-state'
 
 const { signOut } = vi.hoisted(() => ({ signOut: vi.fn() }))
 
@@ -68,6 +69,9 @@ describe('profile page', () => {
     const caches = { delete: vi.fn() }
     vi.stubGlobal('caches', caches)
 
+    signOut.mockImplementationOnce(async () => {
+      server.cookie = undefined
+    })
     const page = await mountSuspended(App, { route: '/profile' })
 
     await page.get(tid('sign-out')).trigger('click')
@@ -78,6 +82,9 @@ describe('profile page', () => {
   })
 
   it('signs out and goes to the sign-in page', async () => {
+    signOut.mockImplementationOnce(async () => {
+      server.cookie = undefined
+    })
     const page = await mountSuspended(App, { route: '/profile' })
 
     await page.get(tid('sign-out')).trigger('click')

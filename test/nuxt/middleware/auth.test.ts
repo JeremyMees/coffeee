@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import App from '~/app.vue'
 import { useCurrentUser, useRouter } from '#imports'
+import { testUser } from '#test/fixtures/users'
+import { currentPath } from '../fixtures'
 
 beforeEach(() => {
   useCurrentUser().value = null
@@ -34,6 +36,38 @@ describe('signed-out visitors', () => {
       await mountSuspended(App, { route })
 
       expect(useRouter().currentRoute.value.fullPath).toBe(route)
+    },
+  )
+})
+
+describe('signed-in visitors', () => {
+  beforeEach(() => {
+    useCurrentUser().value = testUser()
+  })
+
+  it.each([
+    '/sign-in',
+    '/sign-up',
+    '/forgot-password',
+    '/reset-password?token=t',
+  ])('are sent from %s into the app', async route => {
+    await mountSuspended(App, { route })
+
+    expect(currentPath()).toMatch(/^\/shelves\//)
+  })
+
+  it('are sent to the page sign in was asked to return to', async () => {
+    await mountSuspended(App, { route: '/sign-in?redirect=/notifications' })
+
+    expect(currentPath()).toBe('/notifications')
+  })
+
+  it.each(['/sign-up', '//evil.example'])(
+    'are sent home instead of to %s',
+    async redirect => {
+      await mountSuspended(App, { route: `/sign-in?redirect=${redirect}` })
+
+      expect(currentPath()).toMatch(/^\/shelves\//)
     },
   )
 })

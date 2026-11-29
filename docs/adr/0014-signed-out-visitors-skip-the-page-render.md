@@ -65,3 +65,25 @@ route or public file matches the scanner paths.
 `public/sitemap.xml` lists the sign-in and sign-up pages, the only pages a
 signed-out visitor can see, and `robots.txt` points to it. It is a static file,
 so the CDN serves it without a function.
+
+## The sign-in pages are static
+
+The redirect still sent everyone to a sign-in page that a function rendered.
+Since issue #116, sign-in, sign-up, forgot-password and reset-password are
+pre-rendered and served from the CDN (see ADR 0012 for their security headers),
+so a signed-out visitor redirected at the edge never starts a function.
+
+A static page can't ask the server who is signed in before it is sent, so the
+route middleware does that in the browser once the page has loaded. On all four
+pages it fetches `/api/me` and sends a signed-in visitor into the app, or to the
+page in `redirect` on sign-in. On Vercel, a `/api/me` request without the
+session cookie gets a `401` at the edge, so bots that run the page's scripts
+don't start a function either.
+
+The pages read their query (`redirect` and `error` on sign-in, the token on
+reset-password) only after hydration, because the pre-rendered HTML was built
+without one.
+
+On hosts other than Vercel, Nitro serves the pre-rendered files before its
+middleware runs, so `server/middleware/bots.ts` no longer refuses `sitewatch` on
+these four pages there. On Vercel the edge route still does.

@@ -23,7 +23,7 @@
     "typecheck": "nuxt typecheck",
     "prepare": "husky",
     "deps": "npx taze -w",
-    "test:e2e": "nuxt build && playwright test",
+    "test:e2e": "NUXT_PUBLIC_SITE_URL=http://localhost:3100 nuxt build && playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",

@@ -2,25 +2,21 @@
 definePageMeta({ layout: false })
 
 const route = useRoute()
+const hydrated = useHydrated()
 const signingIn = ref(false)
 
-const refused = computed(() => typeof route.query.error === 'string')
-const reset = computed(() => route.query.reset === 'done')
-
-function redirectPath() {
-  const redirect = route.query.redirect
-
-  return typeof redirect === 'string' && /^\/(?![/\\])/.test(redirect)
-    ? redirect
-    : '/'
-}
+const refused = computed(
+  () => hydrated.value && typeof route.query.error === 'string',
+)
+const reset = computed(() => hydrated.value && route.query.reset === 'done')
+const redirectPath = computed(() => safeRedirect(route.query.redirect))
 
 async function continueWithGoogle() {
   signingIn.value = true
 
   await authClient.signIn.social({
     provider: 'google',
-    callbackURL: redirectPath(),
+    callbackURL: redirectPath.value,
     errorCallbackURL: '/sign-in?error=invite',
   })
 }
@@ -64,7 +60,7 @@ useHead({ title: 'Sign in · Coffeee' })
           Continue with Google
         </Button>
         <FieldSeparator>or</FieldSeparator>
-        <PasswordSignInForm :redirect="redirectPath()" />
+        <PasswordSignInForm :redirect="redirectPath" />
         <p class="border-t pt-4 text-center text-xs">
           Invited by email?
           <NuxtLink

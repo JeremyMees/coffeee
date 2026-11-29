@@ -19,7 +19,7 @@ test('answers scanner paths with a 404', async ({ request }) => {
 })
 
 test('refuses the sitewatch crawler', async ({ request }) => {
-  const response = await request.get('/sign-in', {
+  const response = await request.get('/', {
     headers: { 'user-agent': sitewatch },
     maxRedirects: 0,
   })

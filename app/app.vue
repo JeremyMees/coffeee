@@ -1,5 +1,8 @@
 <script setup lang="ts">
-const origin = useRequestURL().origin
+const { siteUrl } = useRuntimeConfig().public
+
+const prerendered = Boolean(useNuxtApp().payload.prerenderedAt)
+const origin = prerendered && siteUrl ? siteUrl : useRequestURL().origin
 
 useSeoMeta({
   ogType: 'website',

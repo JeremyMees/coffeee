@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   isPublicPath,
+  leavesWhenSignedIn,
+  safeRedirect,
   sessionCookie,
   signedOutEdgeRoutes,
+  signedOutUserEdgeRoute,
   signInFor,
+  staticPublicPaths,
 } from '#shared/utils/sign-in'
 
 describe('isPublicPath', () => {
@@ -76,5 +80,63 @@ describe('signedOutEdgeRoutes', () => {
     for (const route of signedOutEdgeRoutes()) {
       expect(route.missing).toEqual([{ type: 'cookie', key: sessionCookie }])
     }
+  })
+})
+
+describe('staticPublicPaths', () => {
+  it('are the public pages that need no data from the server', () => {
+    expect(staticPublicPaths).toEqual([
+      '/sign-in',
+      '/sign-up',
+      '/forgot-password',
+      '/reset-password',
+    ])
+    expect(staticPublicPaths.every(isPublicPath)).toBe(true)
+  })
+})
+
+describe('leavesWhenSignedIn', () => {
+  it.each([
+    '/sign-in',
+    '/sign-up',
+    '/forgot-password',
+    '/reset-password?token=t',
+    '/sign-in?error=x',
+  ])('sends signed-in visitors away from %s', path =>
+    expect(leavesWhenSignedIn(path)).toBe(true),
+  )
+
+  it.each(['/invite/token', '/notifications'])(
+    'keeps signed-in visitors on %s',
+    path => expect(leavesWhenSignedIn(path)).toBe(false),
+  )
+})
+
+describe('safeRedirect', () => {
+  it('keeps a path on this site', () => {
+    expect(safeRedirect('/notifications?x=1')).toBe('/notifications?x=1')
+  })
+
+  it.each([
+    undefined,
+    ['/a'],
+    '//evil.example',
+    '/\\evil.example',
+    'https://evil.example',
+  ])('falls back to the home page for %s', redirect =>
+    expect(safeRedirect(redirect)).toBe('/'),
+  )
+})
+
+describe('signedOutUserEdgeRoute', () => {
+  it('answers /api/me with a 401 when there is no session cookie', () => {
+    const route = signedOutUserEdgeRoute()
+
+    expect(new RegExp(route.src).test('/api/me')).toBe(true)
+    expect(new RegExp(route.src).test('/api/me/shelves')).toBe(false)
+    expect(route).toMatchObject({
+      status: 401,
+      missing: [{ type: 'cookie', key: sessionCookie }],
+    })
   })
 })
