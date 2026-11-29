@@ -33,7 +33,7 @@ function roasterSearch(search: string) {
   return or(
     sql`strpos(${roaster.nameKey}, ${key}) > 0`,
     sql`strpos(lower(coalesce(${roaster.city}, '')), ${key}) > 0`,
-    sql`strpos(lower(coalesce(${origin.name}, '')), ${key}) > 0`,
+    sql`strpos(coalesce(${origin.nameKey}, ''), ${key}) > 0`,
   )
 }
 
@@ -83,7 +83,7 @@ export async function listRoasterCountries(
     .selectDistinct({ value: origin.code, label: origin.name })
     .from(roaster)
     .innerJoin(origin, eq(origin.code, roaster.countryCode))
-    .where(key ? sql`strpos(lower(${origin.name}), ${key}) > 0` : undefined)
+    .where(key ? sql`strpos(${origin.nameKey}, ${key}) > 0` : undefined)
     .orderBy(asc(origin.name), asc(origin.code))
     .limit(search.pageSize + 1)
     .offset(search.page * search.pageSize)

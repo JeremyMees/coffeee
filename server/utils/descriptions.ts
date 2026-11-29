@@ -276,40 +276,8 @@ export function descriptionColumns() {
   }
 }
 
-export async function cardDescriptionsOf(db: Database, coffeeIds: string[]) {
-  const cards = new Map(
-    coffeeIds.map(coffeeId => [
-      coffeeId,
-      {
-        origins: [] as { code: string; name: string }[],
-        flavorNotes: [] as ListEntry[],
-      },
-    ]),
-  )
-
-  if (!coffeeIds.length) return cards
-
-  const { list, link, entryId } = descriptionLists.flavorNotes
-  const notes = await db
-    .select({
-      coffeeId: sql<string>`${link.coffeeId}`,
-      id: sql<string>`${list.id}`,
-      name: sql<string>`${list.name}`,
-    })
-    .from(link)
-    .innerJoin(list, eq(list.id, entryId))
-    .where(inArray(link.coffeeId, coffeeIds))
-    .orderBy(asc(link.position))
-
-  for (const { coffeeId, ...note } of notes) {
-    cards.get(coffeeId)!.flavorNotes.push(note)
-  }
-
-  for (const { coffeeId, ...found } of await originsOf(db, coffeeIds)) {
-    cards.get(coffeeId)!.origins.push(found)
-  }
-
-  return cards
+export function cardDescriptionColumns() {
+  return { origins: originsColumn, flavorNotes: entriesColumn('flavorNotes') }
 }
 
 function fromOrigins(codes: string[]) {
@@ -328,86 +296,59 @@ function linkedMatching({ list, link, entryId }: CoffeeList, key: string) {
   return sql`exists (
     select 1 from ${link}
     inner join ${list} on ${list.id} = ${entryId}
-    where ${link.coffeeId} = ${coffee.id}
+    where ${qualified(link.coffeeId)} = ${qualified(coffee.id)}
       and strpos(${list.nameKey}, ${key}) > 0
   )`
 }
 
-async function originsMatching(db: Database, key: string) {
-  const origins = await db.select().from(origin)
-
-  return origins
-    .filter(found => nameKey(found.name).includes(key))
-    .map(found => found.code)
+function originsMatching(key: string) {
+  return sql`exists (
+    select 1 from ${coffeeOrigin}
+    inner join ${origin} on ${origin.code} = ${coffeeOrigin.originCode}
+    where ${qualified(coffeeOrigin.coffeeId)} = ${qualified(coffee.id)}
+      and strpos(${origin.nameKey}, ${key}) > 0
+  )`
 }
 
-async function listMatchesOf(db: Database, coffeeIds: string[], key: string) {
-  const matches: (CatalogMatch & { coffeeId: string })[] = []
-
-  for (const field of descriptionListFields) {
+function matchesColumn(key: string) {
+  const originMatches = sql`
+    select 'origins'::text as "field", ${origin.name} as "name", 0 as "ordinal", ${coffeeOrigin.position} as "position"
+    from ${coffeeOrigin}
+    inner join ${origin} on ${origin.code} = ${coffeeOrigin.originCode}
+    where ${qualified(coffeeOrigin.coffeeId)} = ${qualified(coffee.id)}
+      and strpos(${origin.nameKey}, ${key}) > 0`
+  const listMatches = descriptionListFields.map((field, index) => {
     const { list, link, entryId } = descriptionLists[field]
-    const linked = await db
-      .select({
-        coffeeId: sql<string>`${link.coffeeId}`,
-        name: sql<string>`${list.name}`,
-      })
-      .from(link)
-      .innerJoin(list, eq(list.id, entryId))
-      .where(
-        and(
-          inArray(link.coffeeId, coffeeIds),
-          sql`strpos(${list.nameKey}, ${key}) > 0`,
-        ),
-      )
-      .orderBy(asc(link.position))
 
-    matches.push(...linked.map(found => ({ ...found, field })))
-  }
+    return sql`
+      select ${field}::text, ${list.name}, ${index + 1}::integer, ${link.position}
+      from ${link}
+      inner join ${list} on ${list.id} = ${entryId}
+      where ${qualified(link.coffeeId)} = ${qualified(coffee.id)}
+        and strpos(${list.nameKey}, ${key}) > 0`
+  })
 
-  return matches
+  return sql<CatalogMatch[]>`coalesce((
+    select json_agg(json_build_object('field', "field", 'name', "name") order by "ordinal", "position")
+    from (${sql.join([originMatches, ...listMatches], sql` union all `)}) as ${sql.identifier('match')}
+  ), '[]'::json)`
 }
 
-export async function descriptionSearch(db: Database, search: string) {
+const noMatches = sql<CatalogMatch[]>`'[]'::json`
+
+export function descriptionSearch(search: string) {
   const key = nameKey(search)
-  const noMatches = new Map<string, CatalogMatch[]>()
 
-  if (!key) {
-    return { where: undefined, matchesOf: async (_: string[]) => noMatches }
-  }
-
-  const originCodes = await originsMatching(db, key)
-
-  async function matchesOf(coffeeIds: string[]) {
-    const matches = new Map<string, CatalogMatch[]>()
-
-    if (!coffeeIds.length) return matches
-
-    const found = [
-      ...(await originsOf(db, coffeeIds))
-        .filter(linked => originCodes.includes(linked.code))
-        .map(linked => ({
-          coffeeId: linked.coffeeId,
-          field: 'origins' as const,
-          name: linked.name,
-        })),
-      ...(await listMatchesOf(db, coffeeIds, key)),
-    ]
-
-    for (const { coffeeId, ...match } of found) {
-      matches.set(coffeeId, [...(matches.get(coffeeId) ?? []), match])
-    }
-
-    return matches
-  }
+  if (!key) return { where: undefined, matches: noMatches }
 
   return {
     where: or(
       ...descriptionListFields.map(field =>
         linkedMatching(descriptionLists[field], key),
       ),
-      originCodes.length ? fromOrigins(originCodes) : undefined,
+      originsMatching(key),
     ),
-    matchesOf,
+    matches: matchesColumn(key),
   }
 }
 
@@ -432,7 +373,7 @@ export async function descriptionFilterOptions(
       .innerJoin(origin, eq(origin.code, coffeeOrigin.originCode))
       .where(
         and(
-          sql`strpos(lower(${origin.name}), ${key}) > 0`,
+          sql`strpos(${origin.nameKey}, ${key}) > 0`,
           input.among ? inArray(coffeeOrigin.coffeeId, input.among) : undefined,
         ),
       )

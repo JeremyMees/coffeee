@@ -13,7 +13,7 @@ import {
   findTakenName,
 } from '#server/utils/catalog-entries'
 import {
-  cardDescriptionsOf,
+  cardDescriptionColumns,
   describeCoffee,
   descriptionColumns,
   descriptionOf,
@@ -78,6 +78,7 @@ export async function listStock(
       ...coffeeColumns,
       ...latestRoastColumns({ shelfId: input.shelfId, inStock: true }),
       rating: coffeeVerdict.rating,
+      flavorNotes: cardDescriptionColumns().flavorNotes,
     })
     .from(purchase)
     .innerJoin(coffee, eq(coffee.id, purchase.coffeeId))
@@ -88,15 +89,8 @@ export async function listStock(
     )
     .groupBy(coffee.id, roaster.id, coffeeVerdict.rating)
     .orderBy(desc(max(purchase.purchasedOn)), desc(max(purchase.createdAt)))
-  const cards = await cardDescriptionsOf(
-    db,
-    stock.map(row => row.id),
-  )
 
-  return stock.map(row => ({
-    ...row,
-    flavorNotes: cards.get(row.id)!.flavorNotes,
-  }))
+  return stock
 }
 
 export async function findEditableCoffee(

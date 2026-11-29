@@ -9,14 +9,20 @@ import { nameKey } from '#shared/utils/names'
 import type { Database } from '#server/types/database'
 import { coffee, purchase, roaster } from '#server/db/schemas'
 import {
-  cardDescriptionsOf,
+  cardDescriptionColumns,
   describedWith,
   descriptionFilterOptions,
   descriptionSearch,
 } from '#server/utils/descriptions'
 import type { DescribedField } from '#server/utils/descriptions'
 
-type BrowsedRow = { id: string; name: string; roaster: string; total: number }
+type BrowsedRow = {
+  id: string
+  name: string
+  roaster: string
+  total: number
+  matches: CatalogMatch[]
+}
 
 type DescribedFilter = Exclude<
   BrowsingFilterKind,
@@ -45,7 +51,7 @@ function anyOf(column: PgColumn, values: string[]) {
   return values.length ? inArray(column, values) : undefined
 }
 
-export const browsedTotal = sql<number>`cast(count(*) over () as integer)`
+const browsedTotal = sql<number>`cast(count(*) over () as integer)`
 
 export function boughtOn(shelfId: string) {
   return sql<boolean>`exists (
@@ -85,9 +91,9 @@ function nameMatches(
   ]
 }
 
-export async function browseCoffees(db: Database, search: BrowsingSearch) {
+export function browseCoffees(search: BrowsingSearch) {
   const key = nameKey(search.search)
-  const described = await descriptionSearch(db, search.search)
+  const described = descriptionSearch(search.search)
 
   const where = and(
     key
@@ -105,24 +111,23 @@ export async function browseCoffees(db: Database, search: BrowsingSearch) {
     anyOf(coffee.roastedFor, search.roastedFor),
   )
 
-  async function page<Row extends BrowsedRow>(rows: Row[]) {
-    const coffeeIds = rows.map(row => row.id)
-    const cards = await cardDescriptionsOf(db, coffeeIds)
-    const matched = await described.matchesOf(coffeeIds)
+  const columns = {
+    ...cardDescriptionColumns(),
+    matches: described.matches,
+    total: browsedTotal,
+  }
 
+  function page<Row extends BrowsedRow>(rows: Row[]) {
     return {
       total: rows[0]?.total ?? 0,
-      coffees: rows.map(({ total: _total, ...row }) => ({
+      coffees: rows.map(({ total: _total, matches, ...row }) => ({
         ...row,
-        ...cards.get(row.id)!,
-        matches: key
-          ? [...nameMatches(row, key), ...(matched.get(row.id) ?? [])]
-          : [],
+        matches: key ? [...nameMatches(row, key), ...matches] : [],
       })),
     }
   }
 
-  return { where, page }
+  return { where, columns, page }
 }
 
 function roasterOptions(

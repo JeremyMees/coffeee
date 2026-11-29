@@ -221,6 +221,36 @@ whether you may delete a coffee depends on who bought it. On a first load, the
 server renders the page with the coffee detail and the other sections start in
 the browser after that, so they wait for the server render.
 
+## Shelf lists (issue #118)
+
+A library or catalog page used to load every origin into the app to match a
+search against their names, then read the page of coffees, then their flavor
+notes and origins, then the matches in each described field: one query per
+field, one after another. Current stock read its coffees, then their flavor
+notes, then their origins.
+
+Each of these routes is now one query. A coffee's origins, flavor notes and
+search matches are JSON subqueries in it, and every match comes from one
+`union all`, ordered origins first and then by field and position, as before.
+Origins are matched in SQL on a new `origin.nameKey` column, filled by migration
+`0025` with the same key the app uses for every other list, so "curacao" finds
+Curaçao. The origin filter options and the roaster search use that column too;
+they used `lower(name)`, which missed accents. Budgets went from 6 (15 with a
+search) to 4 for the library and catalog, and from 6 to 4 for current stock: the
+session, the shelf and the list.
+
+Timed on local Postgres for a shelf with 83 coffees, median of 40, the
+`Server-Timing` of the list itself:
+
+| Route           | Before, new connection          | After, new connection       | Before, reused                 | After, reused               |
+| --------------- | ------------------------------- | --------------------------- | ------------------------------ | --------------------------- |
+| Library         | `db;dur=8.6;desc="3 queries"`   | `db;dur=7.0;desc="1 query"` | `db;dur=2.8;desc="3 queries"`  | `db;dur=2.2;desc="1 query"` |
+| Library, search | `db;dur=11.9;desc="12 queries"` | `db;dur=8.6;desc="1 query"` | `db;dur=4.1;desc="12 queries"` | `db;dur=3.0;desc="1 query"` |
+| Current stock   | `db;dur=5.0;desc="3 queries"`   | `db;dur=5.0;desc="1 query"` | `db;dur=1.1;desc="3 queries"`  | `db;dur=0.7;desc="1 query"` |
+
+These queries ran one after another on one connection, so in production each one
+saved is a round trip to Neon, at p50 10.6 ms a query.
+
 ## Measuring again
 
 - **Region**:

@@ -13,7 +13,6 @@ import { coffee, coffeeVerdict, purchase, roaster } from '#server/db/schemas'
 import {
   boughtOn,
   browseCoffees,
-  browsedTotal,
   browsingFilterOptions,
   coffeesBoughtOn,
 } from '#server/utils/browsing'
@@ -105,7 +104,7 @@ export async function listLibrary(
   input: { shelfId: string; userId: string; search: LibrarySearch },
 ) {
   const { search } = input
-  const browsed = await browseCoffees(db, search)
+  const browsed = browseCoffees(search)
 
   const rows = await db
     .select({
@@ -118,7 +117,7 @@ export async function listLibrary(
       wouldBuyAgain: coffeeVerdict.wouldBuyAgain,
       communityRating: communityRatingColumns,
       onShelf: boughtOn(input.shelfId),
-      total: browsedTotal,
+      ...browsed.columns,
     })
     .from(coffee)
     .innerJoin(roaster, eq(roaster.id, coffee.roasterId))

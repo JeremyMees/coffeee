@@ -176,6 +176,13 @@
       "when": 1794844286144,
       "tag": "0024_purchase_freezing",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795960255734,
+      "tag": "0025_origin_name_keys",
+      "breakpoints": true
     }
   ]
 }

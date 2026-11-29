@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm'
+import { eq, inArray, sql } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import {
   coffee,
@@ -14,7 +14,7 @@ import {
 } from '#server/db/schemas'
 import { addCoffee } from '#server/utils/coffees'
 import {
-  cardDescriptionsOf,
+  cardDescriptionColumns,
   describeCoffee,
   describedWith,
   descriptionAdminLists,
@@ -32,6 +32,7 @@ import type {
   NewCoffee,
 } from '#shared/types/coffee'
 import { seededProcesses } from '#shared/utils/coffee'
+import { nameKey } from '#shared/utils/names'
 import { originCodes, origins } from '#shared/utils/origins'
 import { createTestDatabase, createTestUser } from '#test/support/database'
 import { testOrigin } from '#test/support/origin'
@@ -163,7 +164,21 @@ describe('origins', () => {
     const seeded = await db.select().from(origin)
 
     expect(seeded).toHaveLength(originCodes.length)
-    expect(seeded).toContainEqual({ code: 'CO', name: origins.CO })
+    expect(seeded).toContainEqual({
+      code: 'CO',
+      name: origins.CO,
+      nameKey: 'colombia',
+    })
+  })
+
+  it('gives every origin the search key of its name', async () => {
+    const { db } = await createTestDatabase()
+
+    const seeded = await db.select().from(origin)
+
+    expect(
+      seeded.filter(found => found.nameKey !== nameKey(found.name)),
+    ).toEqual([])
   })
 })
 
@@ -368,7 +383,11 @@ describe('coffee cards', () => {
     })
     const plain = await coffeeOn(context, context.home, 'Plain', {})
 
-    const cards = await cardDescriptionsOf(context.db, [ayele, plain])
+    const rows = await context.db
+      .select({ id: coffee.id, ...cardDescriptionColumns() })
+      .from(coffee)
+      .where(inArray(coffee.id, [ayele, plain]))
+    const cards = new Map(rows.map(({ id, ...card }) => [id, card]))
 
     expect(cards.get(ayele)).toEqual({
       origins: [
@@ -386,18 +405,13 @@ describe('coffee cards', () => {
 
 describe('searching', () => {
   async function searched(db: Setup['db'], text: string) {
-    const found = await descriptionSearch(db, text)
-    const coffees = await db
-      .select({ id: coffee.id, name: coffee.name })
+    const found = descriptionSearch(text)
+
+    return db
+      .select({ name: coffee.name, matches: found.matches })
       .from(coffee)
       .where(found.where)
       .orderBy(coffee.name)
-    const matches = await found.matchesOf(coffees.map(row => row.id))
-
-    return coffees.map(row => ({
-      name: row.name,
-      matches: matches.get(row.id) ?? [],
-    }))
   }
 
   it.each([
@@ -470,10 +484,47 @@ describe('searching', () => {
     const context = await setup()
     await threeCoffees(context)
 
-    const found = await descriptionSearch(context.db, '  ')
+    const found = descriptionSearch('  ')
 
     expect(found.where).toBeUndefined()
-    expect(await found.matchesOf([])).toEqual(new Map())
+    expect(await searched(context.db, '  ')).toEqual([
+      { name: 'Ayele Fulasa', matches: [] },
+      { name: 'El Paraiso', matches: [] },
+      { name: 'Red Brick', matches: [] },
+    ])
+  })
+
+  it.each([
+    ['curacao', 'CW', 'Curaçao'],
+    ['guinea bissau', 'GW', 'Guinea-Bissau'],
+    ['TÜRKIYE', 'TR', 'Türkiye'],
+  ])(
+    'finds an origin by %s, ignoring accents, case and hyphens',
+    async (text, code, name) => {
+      const context = await setup()
+      await coffeeOn(context, context.home, 'Island Blend', { origins: [code] })
+
+      expect(await searched(context.db, text)).toEqual([
+        { name: 'Island Blend', matches: [{ field: 'origins', name }] },
+      ])
+    },
+  )
+
+  it('lists the matches of one list in the order they were picked', async () => {
+    const context = await setup()
+    await coffeeOn(context, context.home, 'Berry Bomb', {
+      flavorNotes: ['Strawberry', 'Lime', 'Blueberry'],
+    })
+
+    expect(await searched(context.db, 'berry')).toEqual([
+      {
+        name: 'Berry Bomb',
+        matches: [
+          { field: 'flavorNotes', name: 'Strawberry' },
+          { field: 'flavorNotes', name: 'Blueberry' },
+        ],
+      },
+    ])
   })
 })
 

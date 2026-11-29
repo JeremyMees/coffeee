@@ -19,6 +19,7 @@ export const roastedFor = pgEnum('roastedFor', roastedForOptions)
 export const origin = pgTable('origin', {
   code: text().primaryKey(),
   name: text().notNull(),
+  nameKey: text().notNull(),
 })
 
 export const roaster = pgTable(

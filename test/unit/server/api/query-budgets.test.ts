@@ -86,27 +86,27 @@ const budgets: {
 }[] = [
   {
     route: 'the library',
-    budget: 6,
+    budget: 4,
     path: ({ sarah }) => `/api/shelves/${sarah.shelf.id}/library`,
   },
   {
     route: 'a library search',
-    budget: 15,
+    budget: 4,
     path: ({ sarah }) => `/api/shelves/${sarah.shelf.id}/library?search=ayele`,
   },
   {
     route: 'the catalog',
-    budget: 6,
+    budget: 4,
     path: ({ sarah }) => `/api/shelves/${sarah.shelf.id}/catalog`,
   },
   {
     route: 'a catalog search',
-    budget: 15,
+    budget: 4,
     path: ({ sarah }) => `/api/shelves/${sarah.shelf.id}/catalog?search=ayele`,
   },
   {
     route: 'the current stock',
-    budget: 6,
+    budget: 4,
     path: ({ sarah }) => `/api/shelves/${sarah.shelf.id}/stock`,
   },
   {
