@@ -111,12 +111,12 @@ const budgets: {
   },
   {
     route: 'the catalog coffee detail',
-    budget: 13,
+    budget: 3,
     path: ({ ayele }) => `/api/coffees/${ayele.id}`,
   },
   {
     route: 'the shelf coffee detail',
-    budget: 14,
+    budget: 4,
     path: ({ sarah, ayele }) =>
       `/api/shelves/${sarah.shelf.id}/coffees/${ayele.id}`,
   },

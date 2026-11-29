@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { ArrowLeftIcon } from '@lucide/vue'
 import { onlineManager } from '@tanstack/vue-query'
+import { useBrewMethods } from '~/queries/brew-methods'
 import {
   useCoffeeReviews,
   useCoffeeRoaster,
   useCoffeeVerdict,
   useShelfCoffee,
 } from '~/queries/coffees'
+import { useShelfGrinders } from '~/queries/grinders'
+import { useShelfGrindSettings } from '~/queries/grind-settings'
+import { useShelfPurchases } from '~/queries/purchases'
 
 const route = useRoute('shelves-shelfId-coffees-coffeeId')
 const shelfId = computed(() => idFrom(route.params.shelfId))
@@ -25,6 +29,10 @@ const { data: coffee, error } = coffeeQuery
 const verdict = useCoffeeVerdict(coffeeId)
 const reviews = useCoffeeReviews(coffeeId)
 const roaster = useCoffeeRoaster(coffeeId)
+useShelfGrindSettings(shelfId, coffeeId)
+useShelfGrinders(shelfId)
+useBrewMethods()
+useShelfPurchases(shelfId, coffeeId)
 
 function showMissing(failure: unknown) {
   if ((failure as { statusCode?: number } | null)?.statusCode === 404) {

@@ -35,6 +35,9 @@ The research behind this is in
   are left out of coverage; the component or page using one tests that it shows
   while loading.
 - Queries do not run on the server, so nothing is dehydrated for them.
+- A page starts the queries of every section in its own setup, child components
+  included, before it waits for anything. A section in a child component would
+  otherwise start only once the page has rendered it. See issue #117.
 - A 404 for a coffee, roaster or shelf is shown in the browser and is not a real
   404 response on a first load. That is acceptable because the app is
   invite-only.

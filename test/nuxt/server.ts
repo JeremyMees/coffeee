@@ -85,6 +85,7 @@ function installRoutes() {
     .use(
       eventHandler(async event => {
         await database()
+        server.requests.push(`${event.method} ${pathOf(event)}`)
         const held = server.holds.find(
           hold => hold.method === event.method && hold.path === pathOf(event),
         )
@@ -124,6 +125,11 @@ export function holdRequest(method: Method, path: string) {
   server.holds.push({ method, path, gate, release })
 
   return { release }
+}
+
+export function requestsTo(method: Method, path: string) {
+  return server.requests.filter(request => request === `${method} ${path}`)
+    .length
 }
 
 export function releaseHeldRequests() {
@@ -170,6 +176,7 @@ export async function resetServer() {
   installRoutes()
   await settleRequests()
   server.cookie = undefined
+  server.requests.length = 0
   server.outbox.length = 0
   server.pushes.length = 0
   server.failures.splice(0).forEach(unregister => unregister())

@@ -33,6 +33,7 @@ import {
   database,
   failRequest,
   holdRequest,
+  requestsTo,
   scenario,
   signIn,
 } from '../../server'
@@ -269,6 +270,27 @@ describe('a coffee page that loads per section', () => {
       error: 'coffee-shelves',
     },
   ]
+
+  it('starts every section while the details are loading and asks for them once', async () => {
+    const details = sections[0]!.path(ayele.id)
+    const hold = holdRequest('GET', details)
+    const others = sections.slice(1).map(section => section.path(ayele.id))
+
+    const opening = openCoffee()
+    await vi.waitFor(() => {
+      for (const path of others) expect(requestsTo('GET', path), path).toBe(1)
+    })
+    expect(requestsTo('GET', details)).toBe(1)
+
+    hold.release()
+    const page = await opening
+    await vi.waitFor(() =>
+      expect(page.find('[data-testid$="-skeleton"]').exists()).toBe(false),
+    )
+
+    expect(requestsTo('GET', details)).toBe(1)
+    for (const path of others) expect(requestsTo('GET', path), path).toBe(1)
+  })
 
   it.each(sections.filter(section => section.name !== 'details'))(
     'shows a skeleton for the $name until its request finishes',

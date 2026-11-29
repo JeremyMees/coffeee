@@ -45,6 +45,7 @@ import {
   moveReferences,
 } from '#server/utils/lists'
 import { requireUser } from '#server/utils/session'
+import { qualified } from '#server/utils/sql'
 import { readValidQuery } from '#server/utils/validation'
 
 export type DescribedField = 'origins' | DescriptionListField
@@ -230,6 +231,48 @@ export async function descriptionOf(db: Database, coffeeId: string) {
     processes,
     varietals,
     flavorNotes,
+  }
+}
+
+function entriesColumn(field: Exclude<DescriptionListField, OriginListField>) {
+  const { list, link, entryId } = descriptionLists[field]
+
+  return sql<ListEntry[]>`coalesce((
+    select json_agg(json_build_object('id', ${list.id}, 'name', ${list.name}) order by ${link.position})
+    from ${link}
+    inner join ${list} on ${list.id} = ${entryId}
+    where ${qualified(link.coffeeId)} = ${qualified(coffee.id)}
+  ), '[]'::json)`
+}
+
+function originEntriesColumn(field: OriginListField) {
+  const { list, link, entryId } = descriptionLists[field]
+
+  return sql<OriginListEntry[]>`coalesce((
+    select json_agg(json_build_object('id', ${list.id}, 'name', ${list.name}, 'origin', ${list.originCode}) order by ${link.position})
+    from ${link}
+    inner join ${list} on ${list.id} = ${entryId}
+    where ${qualified(link.coffeeId)} = ${qualified(coffee.id)}
+  ), '[]'::json)`
+}
+
+const originsColumn = sql<{ code: string; name: string }[]>`coalesce((
+  select json_agg(json_build_object('code', ${origin.code}, 'name', ${origin.name}) order by ${coffeeOrigin.position})
+  from ${coffeeOrigin}
+  inner join ${origin} on ${origin.code} = ${coffeeOrigin.originCode}
+  where ${qualified(coffeeOrigin.coffeeId)} = ${qualified(coffee.id)}
+), '[]'::json)`
+
+export function descriptionColumns() {
+  return {
+    origins: originsColumn,
+    regions: originEntriesColumn('regions'),
+    farms: originEntriesColumn('farms'),
+    washingStations: originEntriesColumn('washingStations'),
+    producers: entriesColumn('producers'),
+    processes: entriesColumn('processes'),
+    varietals: entriesColumn('varietals'),
+    flavorNotes: entriesColumn('flavorNotes'),
   }
 }
 

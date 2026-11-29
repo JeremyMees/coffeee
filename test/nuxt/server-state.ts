@@ -10,6 +10,7 @@ export const server = {
   pushes: [] as { target: PushTarget; message: PushMessage }[],
   failures: [] as (() => void)[],
   inFlight: new Set<Promise<unknown>>(),
+  requests: [] as string[],
   holds: [] as {
     method: string
     path: string

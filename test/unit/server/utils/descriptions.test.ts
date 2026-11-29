@@ -18,6 +18,7 @@ import {
   describeCoffee,
   describedWith,
   descriptionAdminLists,
+  descriptionColumns,
   descriptionFilterOptions,
   descriptionOf,
   descriptionSearch,
@@ -203,6 +204,26 @@ describe('describing a coffee', () => {
       varietals: [entry('Pink Bourbon'), entry('Geisha')],
       flavorNotes: [entry('Lime'), entry('Milk chocolate')],
     })
+  })
+
+  it('reads the same description as columns of one query, with empty lists as []', async () => {
+    const { db, coffeeId, show } = await describedCoffee({
+      origins: ['CO', 'ET'],
+      regions: [
+        { origin: 'ET', name: 'Guji' },
+        { origin: 'CO', name: 'Huila' },
+      ],
+      producers: ['Nestor Lasso', 'Diego Bermudez'],
+      flavorNotes: ['Lime'],
+    })
+
+    const [columns] = await db
+      .select(descriptionColumns())
+      .from(coffee)
+      .where(eq(coffee.id, coffeeId))
+
+    expect(columns).toEqual(await show())
+    expect(columns!.farms).toEqual([])
   })
 
   it('reuses an entry whose name only differs in case or accents, whoever added it', async () => {

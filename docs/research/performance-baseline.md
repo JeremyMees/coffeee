@@ -190,6 +190,37 @@ hour instead of 5 minutes. Within that hour, a request without admin powers
 makes no session queries; `test/unit/server/utils/session.test.ts` counts them.
 Admin routes, admin edits and the profile page still make the two queries.
 
+## Coffee page (issue #117)
+
+The coffee detail ran 10 queries in parallel, each on its own connection: the
+coffee, its 8 description lists and whether the viewer may delete it. It is now
+one query, with each list as a JSON subquery. Both detail routes make 1 query
+besides the session and shelf checks; their budgets went from 13 and 14 to 3
+and 4.
+
+Timed on local Postgres with a fresh `pg` pool per request, median of 40, the
+`Server-Timing` of the lookup itself:
+
+| Measure            | Before                          | After                       |
+| ------------------ | ------------------------------- | --------------------------- |
+| New connections    | `db;dur=60.7;desc="10 queries"` | `db;dur=5.8;desc="1 query"` |
+| Connections reused | `db;dur=7.2;desc="10 queries"`  | `db;dur=0.8;desc="1 query"` |
+| Connections opened | 10                              | 1                           |
+
+Locally a connection is almost free, so the wall time barely changes there (7.4
+ms against 6.1 ms). In production each new connection took p50 93 ms.
+
+The shelf coffee page also asked for its grind settings, grinders, brew methods
+and purchases only after the coffee detail had arrived, because those sections
+are child components that mount once the page has the coffee. In one Sentry
+trace they started 4.5 s late. The page now starts them in its own setup, with
+the verdict, reviews and roaster. The catalog coffee page already did.
+
+The detail is still fetched again after finishing or buying a bag, because
+whether you may delete a coffee depends on who bought it. On a first load, the
+server renders the page with the coffee detail and the other sections start in
+the browser after that, so they wait for the server render.
+
 ## Measuring again
 
 - **Region**:

@@ -15,11 +15,13 @@ import {
 import {
   cardDescriptionsOf,
   describeCoffee,
+  descriptionColumns,
   descriptionOf,
 } from '#server/utils/descriptions'
 import { changeShelf } from '#server/utils/notifications'
 import { addPurchase, latestRoastColumns } from '#server/utils/purchases'
 import { roasterColumns } from '#server/utils/roasters'
+import { qualified } from '#server/utils/sql'
 import { communityRatingOf, reviewsOf, verdictOn } from '#server/utils/verdicts'
 
 export const coffeeColumns = {
@@ -131,36 +133,53 @@ export function replaceCoffeePhoto(
   })
 }
 
+function boughtByOthers(userId: string) {
+  return sql<boolean>`exists (
+    select 1 from ${purchase}
+    where ${qualified(purchase.coffeeId)} = ${qualified(coffee.id)}
+      and ${qualified(purchase.addedBy)} is distinct from ${userId}
+  )`
+}
+
+function deletionOf(
+  deleter: Viewer,
+  current: { createdBy: string | null; boughtByOthers: boolean },
+) {
+  if (deleter.role === 'admin') return 'deletable' as const
+
+  if (current.createdBy !== deleter.id) return 'forbidden' as const
+
+  if (current.boughtByOthers) return 'boughtByOthers' as const
+
+  return 'deletable' as const
+}
+
 export async function findCoffeeCore(
   db: Database,
   input: { coffeeId: string; viewer: Viewer },
 ) {
-  const [[found], description, deletable] = await Promise.all([
-    db
-      .select({
-        ...detailColumns,
-        roasterId: coffee.roasterId,
-        createdBy: coffee.createdBy,
-      })
-      .from(coffee)
-      .innerJoin(roaster, eq(roaster.id, coffee.roasterId))
-      .where(eq(coffee.id, input.coffeeId)),
-    descriptionOf(db, input.coffeeId),
-    findDeletableCoffee(db, {
-      coffeeId: input.coffeeId,
-      deleter: input.viewer,
-    }),
-  ])
+  const [found] = await db
+    .select({
+      ...detailColumns,
+      roasterId: coffee.roasterId,
+      ...descriptionColumns(),
+      createdBy: coffee.createdBy,
+      boughtByOthers: boughtByOthers(input.viewer.id),
+    })
+    .from(coffee)
+    .innerJoin(roaster, eq(roaster.id, coffee.roasterId))
+    .where(eq(coffee.id, input.coffeeId))
 
   if (!found) return undefined
 
-  const { createdBy, ...details } = found
+  const { createdBy, boughtByOthers: bought, ...details } = found
 
   return {
     ...details,
-    ...description,
     canEdit: canEditCatalogEntry(input.viewer, createdBy),
-    canDelete: deletable.outcome === 'deletable',
+    canDelete:
+      deletionOf(input.viewer, { createdBy, boughtByOthers: bought }) ===
+      'deletable',
   }
 }
 
@@ -260,37 +279,21 @@ export async function findDeletableCoffee(
   input: { coffeeId: string; deleter: Viewer },
 ) {
   const [current] = await db
-    .select({ createdBy: coffee.createdBy, photoUrl: coffee.photoUrl })
+    .select({
+      createdBy: coffee.createdBy,
+      photoUrl: coffee.photoUrl,
+      boughtByOthers: boughtByOthers(input.deleter.id),
+    })
     .from(coffee)
     .where(eq(coffee.id, input.coffeeId))
 
   if (!current) return { outcome: 'notFound' as const }
 
-  const deletable = {
-    outcome: 'deletable' as const,
-    photoUrl: current.photoUrl,
-  }
+  const outcome = deletionOf(input.deleter, current)
 
-  if (input.deleter.role === 'admin') return deletable
+  if (outcome !== 'deletable') return { outcome }
 
-  if (current.createdBy !== input.deleter.id) {
-    return { outcome: 'forbidden' as const }
-  }
-
-  const [boughtByOthers] = await db
-    .select({ id: purchase.id })
-    .from(purchase)
-    .where(
-      and(
-        eq(purchase.coffeeId, input.coffeeId),
-        sql`${purchase.addedBy} is distinct from ${input.deleter.id}`,
-      ),
-    )
-    .limit(1)
-
-  if (boughtByOthers) return { outcome: 'boughtByOthers' as const }
-
-  return deletable
+  return { outcome, photoUrl: current.photoUrl }
 }
 
 export async function removeCoffee(db: Database, coffeeId: string) {
