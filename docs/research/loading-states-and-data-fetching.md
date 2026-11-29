@@ -101,8 +101,9 @@ means the page is an async dependency of Nuxt's `<Suspense>` (see 2.1).
 
 Layout-level data: `NotificationsLink` uses `useUnreadNotifications` without
 awaiting (`app/components/NotificationsLink.vue:7`), polling every minute
-(`app/queries/notifications.ts:14-21`). This is already the non-blocking pattern
-the rest of the app could use.
+(`app/queries/notifications.ts:14-21`); since issue #121 it refreshes on view,
+on push and every 5 minutes while in view instead. This is already the
+non-blocking pattern the rest of the app could use.
 
 The app already splits by section in the sense that list endpoints and detail
 endpoints are separate, but the big detail endpoints are aggregates: the shelf

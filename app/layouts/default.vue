@@ -2,6 +2,7 @@
 useSearchShortcut()
 useAddCoffeeShortcut()
 useAppBadge()
+useUnreadRefresh()
 
 const addRoaster = useAddRoaster()
 </script>

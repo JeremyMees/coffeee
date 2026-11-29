@@ -374,13 +374,13 @@ export function fakePushDevice(
   })
   Object.defineProperty(navigator, 'serviceWorker', {
     configurable: true,
-    value: {
+    value: Object.assign(new EventTarget(), {
       getRegistration: async () =>
         options.withoutWorker ? undefined : registration,
       ready: options.withoutWorker
         ? new Promise(() => {})
         : Promise.resolve(registration),
-    },
+    }),
   })
 
   return device
@@ -394,6 +394,35 @@ export function forgetPushDevice() {
   useState('push-subscribed').value = null
   useState('push-busy').value = false
   localStorage.clear()
+}
+
+export function fakeWorker() {
+  const worker = new EventTarget()
+
+  Object.defineProperty(navigator, 'serviceWorker', {
+    configurable: true,
+    value: worker,
+  })
+
+  return {
+    pushArrives() {
+      worker.dispatchEvent(
+        new MessageEvent('message', { data: { type: 'push-arrived' } }),
+      )
+    },
+    says(data: unknown) {
+      worker.dispatchEvent(new MessageEvent('message', { data }))
+    },
+  }
+}
+
+export function forgetWorker() {
+  Reflect.deleteProperty(navigator, 'serviceWorker')
+}
+
+export function showApp(visibility: DocumentVisibilityState) {
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(visibility)
+  document.dispatchEvent(new Event('visibilitychange', { bubbles: true }))
 }
 
 export function fakeBadge(options: { refuse?: boolean } = {}) {

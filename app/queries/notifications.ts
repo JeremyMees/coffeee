@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 
-const unreadRefresh = 60 * 1000
+const unreadFallback = 5 * 60 * 1000
 
 export function useNotifications() {
   const request = useRequestFetch()
@@ -17,7 +17,8 @@ export function useUnreadNotifications() {
   return useQuery({
     queryKey: queryKeys.unreadNotifications(),
     queryFn: () => request('/api/me/notifications/unread'),
-    refetchInterval: unreadRefresh,
+    refetchInterval: unreadFallback,
+    refetchOnWindowFocus: true,
   })
 }
 

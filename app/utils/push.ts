@@ -1,3 +1,5 @@
+export const pushArrived = 'push-arrived'
+
 const subscriptionPath = '/api/me/push/subscription'
 
 export function pushSupported() {

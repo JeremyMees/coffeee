@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useQueryClient } from '@tanstack/vue-query'
 import {
   useNotificationEmails,
@@ -19,14 +20,15 @@ import {
 } from '#server/utils/notifications'
 import type { Member } from '#test/support/types'
 import { queryKeys } from '#imports'
-import { runOn } from '../fixtures'
+import { isFetching, runOn, showApp } from '../fixtures'
 import { database, scenario, signIn } from '../server'
 
 let sarah: Member
+let tom: Member
 
 beforeEach(async () => {
   sarah = await scenario.member('Sarah')
-  const tom = await scenario.member('Tom')
+  tom = await scenario.member('Tom')
   await scenario.joinShelf(tom, sarah.shelf)
   await markNotificationsRead(await database(), sarah.id)
   await scenario.coffee(sarah.shelf, {}, tom)
@@ -73,6 +75,64 @@ describe('useUnreadNotifications', () => {
     await suspense()
 
     expect(data.value).toEqual({ unread: 1 })
+  })
+
+  describe('while the app is open', () => {
+    const fiveMinutes = 5 * 60 * 1000
+
+    afterEach(() => {
+      vi.useRealTimers()
+      vi.restoreAllMocks()
+    })
+
+    function unreadCount() {
+      return runOn('/', () => ({
+        unread: useUnreadNotifications(),
+        client: useQueryClient(),
+      }))
+    }
+
+    it('refreshes when the app comes back into view', async () => {
+      const { unread, client } = await unreadCount()
+      await unread.suspense()
+      showApp('hidden')
+      client.setQueryData(queryKeys.unreadNotifications(), unread.data.value, {
+        updatedAt: Date.now() - fiveMinutes,
+      })
+      await scenario.coffee(sarah.shelf, { name: 'Kii' }, tom)
+
+      showApp('visible')
+
+      await vi.waitFor(() => expect(unread.data.value).toEqual({ unread: 2 }))
+    })
+
+    it('refreshes every five minutes while the app is in view', async () => {
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+      const { unread } = await unreadCount()
+      await unread.suspense()
+      await scenario.coffee(sarah.shelf, { name: 'Kii' }, tom)
+
+      vi.advanceTimersByTime(fiveMinutes - 1000)
+      expect(isFetching(queryKeys.unreadNotifications())).toBe(false)
+
+      vi.advanceTimersByTime(1000)
+
+      await vi.waitFor(() => expect(unread.data.value).toEqual({ unread: 2 }))
+    })
+
+    it('stops refreshing while the app is out of view', async () => {
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+      const { unread } = await unreadCount()
+      await unread.suspense()
+      showApp('hidden')
+      await scenario.coffee(sarah.shelf, { name: 'Kii' }, tom)
+
+      vi.advanceTimersByTime(fiveMinutes * 3)
+
+      expect(isFetching(queryKeys.unreadNotifications())).toBe(false)
+      await flushPromises()
+      expect(unread.data.value).toEqual({ unread: 1 })
+    })
   })
 })
 

@@ -251,6 +251,18 @@ Timed on local Postgres for a shelf with 83 coffees, median of 40, the
 These queries ran one after another on one connection, so in production each one
 saved is a round trip to Neon, at p50 10.6 ms a query.
 
+## Unread count (issue #121)
+
+The unread notifications count was fetched every 60 seconds while the app was
+open: 60 function calls an hour for each open app. It now refreshes when the app
+comes back into view, when a push arrives while the app is open, and every 5
+minutes as a fallback that only runs while the app is in view. At most 12 calls
+an hour for an app left open and in view, and none while it's hidden.
+
+The service worker in `public/sw-push.js` tells every open window that a push
+arrived with a `push-arrived` message; `usePushArrival` runs a callback when one
+comes in, so other data can refresh on a push the same way.
+
 ## Measuring again
 
 - **Region**:
