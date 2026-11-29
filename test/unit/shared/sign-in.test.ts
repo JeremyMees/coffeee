@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   isPublicPath,
@@ -134,6 +135,7 @@ describe('signedOutUserEdgeRoute', () => {
 
     expect(new RegExp(route.src).test('/api/me')).toBe(true)
     expect(new RegExp(route.src).test('/api/me/shelves')).toBe(false)
+    expect(existsSync(`public${route.dest}`)).toBe(true)
     expect(route).toMatchObject({
       status: 401,
       missing: [{ type: 'cookie', key: sessionCookie }],

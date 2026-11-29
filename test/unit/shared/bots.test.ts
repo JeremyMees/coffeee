@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   botEdgeRoutes,
@@ -100,6 +100,7 @@ describe('botEdgeRoutes', () => {
     const header = crawler!.has![0]!
 
     expect(crawler!.status).toBe(403)
+    expect(existsSync(`public${crawler!.dest}`)).toBe(true)
     expect(new RegExp(crawler!.src).test('/_nuxt/entry.js')).toBe(true)
     expect(header.key).toBe('user-agent')
     expect(

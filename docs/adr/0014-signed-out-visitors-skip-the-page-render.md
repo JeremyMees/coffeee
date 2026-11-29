@@ -55,12 +55,15 @@ So two routes now come before the signed-out redirects in
   The list comes from Vercel's request logs; add a path there when the logs show
   a new one.
 
-Neither route has a destination, so the edge answers with the status and the
-request never reaches a function. The `.php` redirect to sign in is gone, since
-the `404` covers it. `server/middleware/bots.ts` applies the same two rules
-before the signed-out middleware, for every host that is not Vercel and for the
-e2e tests, which can't run Vercel's edge. A unit test checks that no page, API
-route or public file matches the scanner paths.
+The `404` route has no destination, so the edge answers with Vercel's own `404`.
+That doesn't work for other statuses: a route with only a `403` still started a
+function, which then answered. So the `sitewatch` route sends the request to the
+static `public/forbidden.txt` with a `403`, which the CDN serves without a
+function. The `.php` redirect to sign in is gone, since the `404` covers it.
+`server/middleware/bots.ts` applies the same two rules before the signed-out
+middleware, for every host that is not Vercel and for the e2e tests, which can't
+run Vercel's edge. A unit test checks that no page, API route or public file
+matches the scanner paths.
 
 `public/sitemap.xml` lists the sign-in and sign-up pages, the only pages a
 signed-out visitor can see, and `robots.txt` points to it. It is a static file,
@@ -77,8 +80,8 @@ A static page can't ask the server who is signed in before it is sent, so the
 route middleware does that in the browser once the page has loaded. On all four
 pages it fetches `/api/me` and sends a signed-in visitor into the app, or to the
 page in `redirect` on sign-in. On Vercel, a `/api/me` request without the
-session cookie gets a `401` at the edge, so bots that run the page's scripts
-don't start a function either.
+session cookie gets the static `public/signed-out.json` with a `401` at the
+edge, so bots that run the page's scripts don't start a function either.
 
 The pages read their query (`redirect` and `error` on sign-in, the token on
 reset-password) only after hydration, because the pre-rendered HTML was built

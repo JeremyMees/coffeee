@@ -37,6 +37,7 @@ export function botEdgeRoutes() {
           value: `.*${blockedUserAgent}.*`,
         },
       ],
+      dest: '/forbidden.txt',
       status: 403,
     },
     {

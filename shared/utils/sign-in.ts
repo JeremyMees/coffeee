@@ -59,5 +59,10 @@ export function signedOutEdgeRoutes() {
 }
 
 export function signedOutUserEdgeRoute() {
-  return { src: '^/api/me$', missing: signedOut, status: 401 }
+  return {
+    src: '^/api/me$',
+    missing: signedOut,
+    dest: '/signed-out.json',
+    status: 401,
+  }
 }
