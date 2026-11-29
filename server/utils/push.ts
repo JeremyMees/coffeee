@@ -1,5 +1,4 @@
 import { useRuntimeConfig } from 'nitropack/runtime'
-import { sendNotification, WebPushError } from 'web-push'
 import type { PushMessage, PushOutcome, PushTarget } from '#server/types/push'
 
 const goneStatuses = [404, 410]
@@ -10,6 +9,7 @@ export async function sendPush(
   message: PushMessage,
 ): Promise<PushOutcome> {
   const config = useRuntimeConfig()
+  const { sendNotification, WebPushError } = await import('web-push')
 
   try {
     await sendNotification(

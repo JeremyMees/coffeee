@@ -1,4 +1,3 @@
-import sharp from 'sharp'
 import { photoMaxBytes, photoMaxEdge } from '#shared/utils/photos'
 import type { PhotoFolder } from '#shared/types/photos'
 import type { Photo } from '#server/types/photos'
@@ -6,6 +5,7 @@ import { storePhoto } from '#server/utils/photos'
 
 export async function shrinkPhoto(data: Buffer): Promise<Photo | null> {
   try {
+    const { default: sharp } = await import('sharp')
     const shrunk = await sharp(data)
       .rotate()
       .resize({

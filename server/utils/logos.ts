@@ -1,4 +1,3 @@
-import sharp from 'sharp'
 import type { Photo } from '#server/types/photos'
 
 const logoEdge = 512
@@ -210,6 +209,7 @@ function circleEdge(ink: Ink) {
 
 export async function shapeLogo(data: Buffer): Promise<Photo | null> {
   try {
+    const { default: sharp } = await import('sharp')
     const upright = await sharp(data)
       .rotate()
       .flatten({ background: '#ffffff' })

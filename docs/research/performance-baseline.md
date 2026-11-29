@@ -97,6 +97,91 @@ Since the production deploy of 28 November 2026 at 14:21 UTC (commit `156955f`),
 responses carry `x-vercel-id: cdg1::fra1::…`: the edge in Paris answers, and the
 function runs in Frankfurt.
 
+## Cold start (issue #122)
+
+Measured 29 November 2026 on an Apple M4 Pro with Node 24.22.1, so the absolute
+numbers are about five times smaller than on Vercel. Compare them with each
+other, not with the Vercel ones above.
+
+`pnpm boot-time` builds the Vercel output and starts
+`.vercel/output/functions/__fallback.func` in a fresh Node process, the way a
+cold function does: it imports `index.mjs`, puts the handler behind an HTTP
+server and sends one `GET /api/me` without a session cookie. That request checks
+the session, which nearly every API request does, and answers `401`. `--files`
+lists what loads for that boot and request, and `--modules` times each package
+on its own. The README lists the options.
+
+### Before
+
+Medians of 20 boots, in milliseconds:
+
+| Measure                 | Wall | CPU |
+| ----------------------- | ---- | --- |
+| Import the server       | 535  | 696 |
+| First request           | 28   | 31  |
+| Boot and first response | 577  | 753 |
+
+Booting and answering loaded 1,896 files. The heaviest packages:
+
+| Package                                                   | Files | KB    | Import on its own, CPU ms |
+| --------------------------------------------------------- | ----- | ----- | ------------------------- |
+| `@sentry/*` and `@opentelemetry/*`                        | 619   | 2,981 | 157 for `@sentry/node`    |
+| `better-auth`, `kysely` and `@better-auth/core`           | 541   | 1,989 | 144 for `better-auth`     |
+| `@vercel/blob`, `undici`, `@vercel/oidc`, `@vercel/cli-*` | 118   | 1,098 | 63                        |
+| `zod`                                                     | 104   | 872   | 25 for `zod/mini`         |
+| `drizzle-orm` and `pg`                                    | 122   | 341   | 215                       |
+| `sharp` and `@img/colour`                                 | 16    | 268   | 32                        |
+| `web-push`, `asn1.js` and `bn.js`                         | 22    | 153   | 34                        |
+
+The server's own code is one 700 KB file, `chunks/nitro/nitro.mjs`.
+
+The import times overlap, because packages share dependencies. `better-auth`
+always loads its `kysely` adapter, even with the Drizzle adapter.
+
+The email templates and the Notion import were already off the boot path: the
+compiled templates are server assets read on demand, and the Notion task only
+exists in development.
+
+### What changed
+
+`web-push`, `sharp` and `@vercel/blob` are imported inside the functions that
+use them, so only a push, a photo or a logo upload loads them. Everything else
+on the list is needed to check the session or reach the database, which nearly
+every cold request does.
+
+### After
+
+| Measure                 | Wall | CPU |
+| ----------------------- | ---- | --- |
+| Import the server       | 465  | 580 |
+| First request           | 36   | 72  |
+| Boot and first response | 515  | 674 |
+
+1,542 files, 354 fewer. Boot and first response is 11% faster and uses 10% less
+CPU.
+
+The first request looks dearer because work the import used to wait for now
+finishes during it. With a 500 ms pause after the import, the first request
+takes about 37 ms CPU and a warm one 4–8 ms, as before. A warm instance pays the
+import of `web-push` (about 34 ms CPU) the first time it sends a push, and of
+`sharp` and `@vercel/blob` (about 95 ms) the first time someone uploads a photo
+or logo. Before this change, every cold start paid all of it.
+
+### Sentry
+
+Sentry is the largest cost left. A build without `@sentry/nuxt` boots and
+answers in 398 ms wall and 531 ms CPU, against 522 and 684 with it: about 22%.
+We keep it at boot, because loading it only on an error would drop the server
+traces and database spans these numbers come from.
+
+With Sentry, the import also takes longer than it needs to. Sentry wraps each
+server middleware with an import from `#imports`, Nitro's barrel of every
+auto-import, so all of `server/utils` and its packages end up in the boot chunk
+(`chunks/nitro/nitro.mjs`, 700 KB). Importing the wrapper from its own file
+halves that chunk and the import takes 194 ms. But the first request then loads
+the same packages, and boot and first response stays the same (566 ms), so we
+left it as it is.
+
 ## Measuring again
 
 - **Region**:

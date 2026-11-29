@@ -1,4 +1,3 @@
-import { del, put } from '@vercel/blob'
 import { createError, readMultipartFormData } from 'h3'
 import type { H3Event } from 'h3'
 import { useStorage } from 'nitropack/runtime'
@@ -54,6 +53,7 @@ export async function storePhoto(
   const pathname = `${folder}/${crypto.randomUUID()}.${photoExtensions[photo.type]}`
 
   if (onBlob()) {
+    const { put } = await import('@vercel/blob')
     const { url } = await put(`${scope}/${pathname}`, photo.data, {
       access: 'public',
       contentType: photo.type,
@@ -75,7 +75,10 @@ export async function deletePhoto(url: string | null) {
     return
   }
 
-  if (new URL(url).pathname.startsWith(`/${blobScope()}/`)) await del(url)
+  if (!new URL(url).pathname.startsWith(`/${blobScope()}/`)) return
+
+  const { del } = await import('@vercel/blob')
+  await del(url)
 }
 
 export async function readLocalPhoto(pathname: string) {

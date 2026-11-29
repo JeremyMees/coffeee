@@ -103,6 +103,7 @@ pnpm seed:dev
 | `pnpm db:generate` | Writes a migration after a schema change     |
 | `pnpm db:migrate`  | Applies the migrations                       |
 | `pnpm db:studio`   | Opens Drizzle Studio                         |
+| `pnpm boot-time`   | Builds for Vercel and times a cold boot      |
 
 ## Database work per request
 
@@ -132,6 +133,28 @@ lower a budget, make the route do less work, run
 to `0` to see the new count in the failure message, and write that count in.
 Budgets only go down. The tests run on PGlite, which doesn't count the `begin`
 and `commit` of a transaction that Postgres in production does.
+
+## Cold start
+
+A cold start loads the whole server before it answers. `pnpm boot-time` builds
+the Vercel output and boots `__fallback.func` 15 times in fresh Node processes,
+each answering one `GET /api/me`, and prints the median wall time and CPU time
+of the import, the first request and both together. Once built,
+`node scripts/boot-time.mjs` takes these options:
+
+- `--runs 20` boots more often.
+- `--path /api/health` asks for another first request.
+- `--files` lists the files and kilobytes each package loads for one boot and
+  request.
+- `--modules` times importing each package the server imports at boot, on its
+  own.
+
+Packages that most requests don't need are imported inside the function that
+uses them: `web-push` in `sendPush`, `sharp` in `shrinkPhoto` and `shapeLogo`,
+and `@vercel/blob` in `storePhoto` and `deletePhoto`.
+`test/unit/server/lazy-imports.test.ts` fails when server code imports one of
+them at the top of a file. The numbers are in
+[docs/research/performance-baseline.md](docs/research/performance-baseline.md).
 
 ## Deploying
 
