@@ -5,10 +5,15 @@ import { useRuntimeConfig } from 'nitropack/runtime'
 import * as schema from '#server/db/schemas'
 import { talliedClient } from '#server/utils/query-tally'
 
+export const idleConnectionMillis = 60 * 1000
+
 let db: ReturnType<typeof connectDb> | undefined
 
 export function connectDb(connectionString: string) {
-  const pool = new Pool({ connectionString })
+  const pool = new Pool({
+    connectionString,
+    idleTimeoutMillis: idleConnectionMillis,
+  })
 
   pool.on('error', error =>
     console.error('Idle database connection failed', error),

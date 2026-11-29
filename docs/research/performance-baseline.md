@@ -263,6 +263,52 @@ The service worker in `public/sw-push.js` tells every open window that a push
 arrived with a `push-arrived` message; `usePushArrival` runs a callback when one
 comes in, so other data can refresh on a push the same way.
 
+## Idle connections (issue #120)
+
+About half of production requests opened a new database connection. `pg` closes
+a connection after 10 seconds idle by default, so a request that came more than
+10 seconds after the last one on a warm instance connected again. The pool in
+`server/utils/db.ts` now keeps idle connections for 60 seconds.
+
+### Does an idle connection keep Neon awake?
+
+Neon's docs don't say. They say the compute suspends after 5 minutes of
+inactivity and that "each connection resets the scale to zero timer", but not
+whether a connection that stays open and idle counts as activity.
+
+Measured on 29 November 2026 on a throwaway branch of the production project
+(free plan, 5-minute suspend), deleted afterwards. Three connections through the
+`-pooler` host ran `select 1` and then stayed open and idle: two in a `pg` pool
+with no idle timeout, one plain `pg` client. The compute's state came from the
+Neon API every 20 seconds, which doesn't wake it.
+
+- The compute went from `active` to `idle` about 5.5 minutes after the last
+  query, with all three connections still open. Idle connections through the
+  pooler don't keep it awake, so they don't use up the 100 CU-hours.
+- The suspend closed the plain client's socket ("Connection terminated
+  unexpectedly").
+- The pool didn't notice. A query on one of its old idle connections after the
+  suspend hung for 40 seconds and failed with `read ETIMEDOUT`.
+
+So the pool must close idle connections before Neon can suspend, and the idle
+timeout has to stay well under 5 minutes. It does while the instance is warm.
+`attachDatabasePool` from `@vercel/functions` keeps the instance awake with
+`waitUntil` for the idle timeout plus 100 ms after each query, so the pool's
+timer closes the connections before the instance suspends. A suspended instance
+holds no connections.
+
+### Cost
+
+That `waitUntil` means each instance stays up to 60 seconds after its last
+query, instead of 10. Vercel bills provisioned memory while an instance is up,
+and memory was at 4% of the Hobby limit in the baseline. Check it on the Usage
+page after a week.
+
+### After
+
+To be measured in Sentry once this has been in production for a week: the share
+of API requests that open a new connection, against 48% in the baseline.
+
 ## Measuring again
 
 - **Region**:
