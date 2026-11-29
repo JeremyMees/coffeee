@@ -9,7 +9,7 @@ import ownedShelvesHandler from '#server/api/me/owned-shelves.get'
 import statsHandler from '#server/api/me/stats.get'
 import { session, shelf, shelfMember, user } from '#server/db/schemas'
 import { createShelf } from '#server/utils/shelves'
-import { createTestAuth } from '#test/support/auth'
+import { createTestAuth, keepCookies } from '#test/support/auth'
 import type { TestAuth, TestDatabase } from '#test/support/types'
 import { createTestDatabase, createTestUser } from '#test/support/database'
 
@@ -71,18 +71,35 @@ describe('GET /api/me', () => {
     })
   })
 
-  it('shows a new name straight away although sessions are cached', async () => {
+  it('reads the user from the session cookie', async () => {
     const sarah = await createTestUser(db, { name: 'Sarah' })
     const headers = await testAuth.signIn(sarah.id)
 
-    await request('/api/me', { headers })
+    keepCookies(headers, await request('/api/me', { headers }))
     await db
       .update(user)
       .set({ name: 'Sarah Mees' })
       .where(eq(user.id, sarah.id))
     const response = await request('/api/me', { headers })
 
-    expect(await response.json()).toMatchObject({ name: 'Sarah Mees' })
+    expect(await response.json()).toMatchObject({ name: 'Sarah' })
+  })
+
+  it('looks the user up again when asked for a fresh copy', async () => {
+    const sarah = await createTestUser(db, { name: 'Sarah' })
+    const headers = await testAuth.signIn(sarah.id)
+
+    keepCookies(headers, await request('/api/me', { headers }))
+    await db
+      .update(user)
+      .set({ name: 'Sarah Mees', role: 'admin' })
+      .where(eq(user.id, sarah.id))
+    const response = await request('/api/me?fresh=true', { headers })
+
+    expect(await response.json()).toMatchObject({
+      name: 'Sarah Mees',
+      role: 'admin',
+    })
   })
 
   it('hands out a refreshed session cookie', async () => {
@@ -94,18 +111,21 @@ describe('GET /api/me', () => {
     expect(response.headers.getSetCookie().join(';')).toContain('session_data')
   })
 
-  it('refuses requests after signing out', async () => {
+  it('refuses requests after signing out, although the session was cached', async () => {
     const user = await createTestUser(db)
     const headers = await testAuth.signIn(user.id)
     headers.set('origin', 'http://localhost:3000')
+    keepCookies(headers, await request('/api/me', { headers }))
 
     const signOut = await request('/api/auth/sign-out', {
       method: 'POST',
       headers,
     })
+    keepCookies(headers, signOut)
     const response = await request('/api/me', { headers })
 
     expect(signOut.status).toBe(200)
+    expect(headers.get('cookie')).not.toContain('session_data')
     expect(response.status).toBe(401)
   })
 })
@@ -114,16 +134,11 @@ describe('the session cache', () => {
   it('keeps other requests working without looking the session up again', async () => {
     const sarah = await createTestUser(db)
     const headers = await testAuth.signIn(sarah.id)
-    const first = await request('/api/me', { headers })
-    const cookies = [
-      headers.get('cookie'),
-      ...first.headers.getSetCookie().map(cookie => cookie.split(';')[0]),
-    ]
-    headers.set('cookie', cookies.join('; '))
+    keepCookies(headers, await request('/api/me', { headers }))
     await db.delete(session)
 
     const cached = await request('/api/me/owned-shelves', { headers })
-    const fresh = await request('/api/me', { headers })
+    const fresh = await request('/api/me?fresh=true', { headers })
 
     expect(cached.status).toBe(200)
     expect(fresh.status).toBe(401)
@@ -157,6 +172,17 @@ describe('PATCH /api/me', () => {
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ name: 'Sarah Mees' })
     expect(found?.name).toBe('Sarah Mees')
+  })
+
+  it('hands out a session cookie with the new name', async () => {
+    const sarah = await createTestUser(db, { name: 'Sarah' })
+    const headers = await testAuth.signIn(sarah.id)
+    keepCookies(headers, await request('/api/me', { headers }))
+
+    keepCookies(headers, await rename('Sarah Mees', headers))
+    const response = await request('/api/me', { headers })
+
+    expect(await response.json()).toMatchObject({ name: 'Sarah Mees' })
   })
 
   it('refuses an empty name', async () => {

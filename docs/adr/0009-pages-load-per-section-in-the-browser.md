@@ -38,6 +38,13 @@ The research behind this is in
 - A 404 for a coffee, roaster or shelf is shown in the browser and is not a real
   404 response on a first load. That is acceptable because the app is
   invite-only.
-- Better Auth caches the session in a cookie for 5 minutes. A revoked session or
-  a removed admin role can take that long to apply. `/api/me` skips the cache so
-  profile changes show at once.
+- Better Auth caches the session in a signed cookie for an hour, so most
+  requests check it without the two session queries. A session revoked on
+  another device keeps working for up to an hour on a device that still has the
+  cookie; signing out ends it on that device at once, because it clears the
+  cookie. Admin routes, and edits or deletions that rely on an admin role,
+  always check the database (`requireAdmin` and `requireEditor` in
+  `server/utils/session.ts`), so a removed admin role applies on the next
+  request. `/api/me` reads the cookie when the app opens; the profile page asks
+  for `/api/me?fresh=true`, and renaming yourself hands out a new cookie, so
+  profile changes show at once. See issue #119.

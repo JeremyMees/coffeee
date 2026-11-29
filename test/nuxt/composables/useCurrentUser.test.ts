@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { pushSubscription } from '#server/db/schemas'
+import { eq } from 'drizzle-orm'
+import { pushSubscription, user } from '#server/db/schemas'
 import { useCurrentUser } from '#imports'
 import {
   currentPath,
@@ -111,6 +112,38 @@ describe('signOut', () => {
     expect(subscription.unsubscribe).toHaveBeenCalledOnce()
     expect(currentPath()).toBe('/sign-in')
     vi.restoreAllMocks()
+  })
+})
+
+describe('refreshCurrentUser', () => {
+  it('replaces the user with a fresh copy from the database', async () => {
+    const member = await scenario.member('Sarah')
+    await signIn(member)
+    const db = await database()
+    await db
+      .update(user)
+      .set({ name: 'Sarah Mees' })
+      .where(eq(user.id, member.id))
+
+    await refreshCurrentUser()
+
+    expect(useCurrentUser().value?.name).toBe('Sarah Mees')
+  })
+
+  it('forgets the user when the session has ended', async () => {
+    failRequest('GET', '/api/me', { status: 401, message: 'Sign in first' })
+
+    await refreshCurrentUser()
+
+    expect(useCurrentUser().value).toBeNull()
+    expect(currentPath()).toBe('/sign-in')
+  })
+
+  it('passes on any other failure', async () => {
+    failRequest('GET', '/api/me', { status: 500, message: 'Server error' })
+
+    await expect(refreshCurrentUser()).rejects.toThrow()
+    expect(useCurrentUser().value?.email).toBe('sarah@example.com')
   })
 })
 

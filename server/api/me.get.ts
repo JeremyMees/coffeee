@@ -1,10 +1,12 @@
-import { defineEventHandler } from 'h3'
+import { defineEventHandler, getQuery } from 'h3'
 import { useDb } from '#server/utils/db'
 import { requireUser } from '#server/utils/session'
 import { listShelves } from '#server/utils/shelves'
 
 export default defineEventHandler(async event => {
-  const user = await requireUser(event, { fresh: true })
+  const user = await requireUser(event, {
+    fresh: getQuery(event).fresh !== undefined,
+  })
 
   return {
     id: user.id,

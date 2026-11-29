@@ -7,6 +7,8 @@ const deleting = ref(false)
 const tab = useTab(['account', 'notifications', 'danger'])
 
 useHead({ title: 'Profile · Coffeee' })
+
+onMounted(refreshCurrentUser)
 </script>
 
 <template>

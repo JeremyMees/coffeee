@@ -2,6 +2,18 @@ export function useCurrentUser() {
   return useState<CurrentUser | null>('current-user', () => null)
 }
 
+export async function refreshCurrentUser() {
+  const user = useCurrentUser()
+
+  try {
+    user.value = await $fetch('/api/me', { query: { fresh: true } })
+  } catch (caught) {
+    if ((caught as { statusCode?: number }).statusCode !== 401) throw caught
+
+    await forgetCurrentUser()
+  }
+}
+
 export async function signOut() {
   await unsubscribeDevice().catch(caught =>
     console.error('Could not remove the push subscription', caught),

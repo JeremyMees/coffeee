@@ -9,5 +9,9 @@ export default defineEventHandler(async event => {
   const user = await requireUser(event)
   const { name } = await readValidBody(event, profileNameSchema)
 
-  return renameUser(useDb(), { userId: user.id, name })
+  const renamed = await renameUser(useDb(), { userId: user.id, name })
+
+  await requireUser(event, { fresh: true })
+
+  return renamed
 })

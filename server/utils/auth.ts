@@ -81,7 +81,7 @@ export function createAuth(config: AuthConfig) {
         })
       },
     },
-    session: { cookieCache: { enabled: true, maxAge: 5 * 60 } },
+    session: { cookieCache: { enabled: true, maxAge: 60 * 60 } },
     socialProviders: { google: config.google },
     databaseHooks: {
       user: {

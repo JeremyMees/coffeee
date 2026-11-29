@@ -38,7 +38,7 @@ describe('the admin page', () => {
 
   it('sends users who are not admins home', async () => {
     useCurrentUser().value = testUser()
-    await mountSuspended(App, { route: '/profile' })
+    await mountSuspended(App, { route: '/notifications' })
 
     await useRouter().push('/admin')
 

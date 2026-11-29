@@ -182,6 +182,14 @@ halves that chunk and the import takes 194 ms. But the first request then loads
 the same packages, and boot and first response stays the same (566 ms), so we
 left it as it is.
 
+## Session cookie cache (issue #119)
+
+The session check used to be two queries one after another, and the app ran it
+on every request. Better Auth now keeps the session in a signed cookie for an
+hour instead of 5 minutes. Within that hour, a request without admin powers
+makes no session queries; `test/unit/server/utils/session.test.ts` counts them.
+Admin routes, admin edits and the profile page still make the two queries.
+
 ## Measuring again
 
 - **Region**:

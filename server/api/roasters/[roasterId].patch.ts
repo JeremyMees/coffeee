@@ -2,11 +2,11 @@ import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { roasterDetailsSchema } from '#shared/utils/schemas'
 import { useDb } from '#server/utils/db'
 import { editRoaster } from '#server/utils/roasters'
-import { refuseRoasterEdit, requireUser } from '#server/utils/session'
+import { refuseRoasterEdit, requireEditor } from '#server/utils/session'
 import { readValidBody } from '#server/utils/validation'
 
 export default defineEventHandler(async event => {
-  const user = await requireUser(event)
+  const user = await requireEditor(event)
   const details = await readValidBody(event, roasterDetailsSchema)
   const result = await editRoaster(useDb(), {
     roasterId: getRouterParam(event, 'roasterId')!,

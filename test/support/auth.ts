@@ -22,3 +22,24 @@ export async function createTestAuth(db: TestDatabase) {
 
   return { auth, signIn }
 }
+
+export function keepCookies(headers: Headers, response: Response) {
+  const jar = new Map(
+    (headers.get('cookie') ?? '')
+      .split('; ')
+      .filter(Boolean)
+      .map(pair => [pair.slice(0, pair.indexOf('=')), pair] as const),
+  )
+
+  for (const cookie of response.headers.getSetCookie()) {
+    const [pair = ''] = cookie.split(';')
+    const name = pair.slice(0, pair.indexOf('='))
+
+    if (pair.endsWith('=') || /max-age=0\b/i.test(cookie)) jar.delete(name)
+    else jar.set(name, pair)
+  }
+
+  headers.set('cookie', [...jar.values()].join('; '))
+
+  return headers
+}

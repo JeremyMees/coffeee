@@ -28,8 +28,14 @@ export async function requireUser(
   return session.user
 }
 
-export async function requireAdmin(event: H3Event) {
+export async function requireEditor(event: H3Event) {
   const user = await requireUser(event)
+
+  return user.role === 'admin' ? requireUser(event, { fresh: true }) : user
+}
+
+export async function requireAdmin(event: H3Event) {
+  const user = await requireUser(event, { fresh: true })
 
   if (user.role !== 'admin') {
     throw createError({
@@ -92,7 +98,7 @@ export function refuseCoffeeEdit(outcome: 'notFound' | 'forbidden'): never {
 }
 
 export async function requireEditableCoffee(event: H3Event) {
-  const user = await requireUser(event)
+  const user = await requireEditor(event)
   const coffeeId = getRouterParam(event, 'coffeeId')!
   const found = await findEditableCoffee(useDb(), { coffeeId, editor: user })
 
@@ -114,7 +120,7 @@ export function refuseRoasterEdit(outcome: 'notFound' | 'forbidden'): never {
 }
 
 export async function requireEditableRoaster(event: H3Event) {
-  const user = await requireUser(event)
+  const user = await requireEditor(event)
   const roasterId = getRouterParam(event, 'roasterId')!
   const found = await findEditableRoaster(useDb(), { roasterId, editor: user })
 

@@ -5,10 +5,12 @@ import addHandler from '#server/api/admin/lists/[list]/index.post'
 import renameHandler from '#server/api/admin/lists/[list]/[entryId].patch'
 import deleteHandler from '#server/api/admin/lists/[list]/[entryId].delete'
 import mergeHandler from '#server/api/admin/lists/[list]/[entryId]/merge.post'
+import { eq } from 'drizzle-orm'
+import { user } from '#server/db/schemas'
 import { addCoffee } from '#server/utils/coffees'
 import { createShelf } from '#server/utils/shelves'
 import type { NewCoffee } from '#shared/types/coffee'
-import { createTestAuth } from '#test/support/auth'
+import { createTestAuth, keepCookies } from '#test/support/auth'
 import type { TestAuth, TestDatabase } from '#test/support/types'
 import { createTestDatabase, createTestUser } from '#test/support/database'
 import { testOrigin } from '#test/support/origin'
@@ -95,6 +97,20 @@ async function notes(headers: Headers) {
 }
 
 describe('/api/admin/lists', () => {
+  it('refuses an admin whose role was removed, on the next request', async () => {
+    const jeremy = await createTestUser(db, { role: 'admin' })
+    const headers = await testAuth.signIn(jeremy.id)
+    const allowed = await request('/api/admin/lists/flavorNotes', { headers })
+    keepCookies(headers, allowed)
+
+    await db.update(user).set({ role: 'user' }).where(eq(user.id, jeremy.id))
+    const refused = await request('/api/admin/lists/flavorNotes', { headers })
+
+    expect(allowed.status).toBe(200)
+    expect(headers.get('cookie')).toContain('session_data')
+    expect(refused.status).toBe(403)
+  })
+
   it('lists the entries of a shared list for admins', async () => {
     const headers = await signInAs('admin')
 

@@ -6,10 +6,10 @@ import {
 } from 'h3'
 import { deleteCoffee } from '#server/utils/coffees'
 import { useDb } from '#server/utils/db'
-import { requireUser } from '#server/utils/session'
+import { requireEditor } from '#server/utils/session'
 
 export default defineEventHandler(async event => {
-  const user = await requireUser(event)
+  const user = await requireEditor(event)
   const result = await deleteCoffee(useDb(), {
     coffeeId: getRouterParam(event, 'coffeeId')!,
     deleter: user,

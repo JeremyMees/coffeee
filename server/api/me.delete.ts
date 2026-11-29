@@ -12,7 +12,7 @@ import { requireUser } from '#server/utils/session'
 import { readValidBody } from '#server/utils/validation'
 
 export default defineEventHandler(async event => {
-  const user = await requireUser(event)
+  const user = await requireUser(event, { fresh: true })
   const { heirs } = await readValidBody(event, accountDeletionSchema)
   const result = await deleteAccount(useDb(), { userId: user.id, heirs })
 

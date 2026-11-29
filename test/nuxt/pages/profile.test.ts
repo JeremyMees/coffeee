@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import App from '~/app.vue'
+import { eq } from 'drizzle-orm'
+import { user } from '#server/db/schemas'
 import { useRouter } from '#imports'
 import { byTestId, forgetInstall, onDevice, tid } from '../fixtures'
-import { failRequest, holdRequest, scenario, signIn } from '../server'
+import { database, failRequest, holdRequest, scenario, signIn } from '../server'
 import { server } from '#test/nuxt/server-state'
 
 const { signOut } = vi.hoisted(() => ({ signOut: vi.fn() }))
@@ -57,6 +59,19 @@ describe('profile page', () => {
     const page = await mountSuspended(App, { route: '/profile' })
 
     expect(page.get(tid('profile-admin')).attributes('href')).toBe('/admin')
+  })
+
+  it('drops the admin link as soon as the admin role is removed', async () => {
+    const jeremy = await scenario.member('Jeremy', { role: 'admin' })
+    await signIn(jeremy)
+    const db = await database()
+    await db.update(user).set({ role: 'user' }).where(eq(user.id, jeremy.id))
+
+    const page = await mountSuspended(App, { route: '/profile' })
+
+    await vi.waitFor(() =>
+      expect(page.find(tid('profile-admin')).exists()).toBe(false),
+    )
   })
 
   it('keeps the admin link from everyone else', async () => {
