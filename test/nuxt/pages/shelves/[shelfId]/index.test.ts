@@ -2,9 +2,21 @@ import { onlineManager } from '@tanstack/vue-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import App from '~/app.vue'
-import { shelfCoffeePath, shelfPath, useAddCoffee } from '#imports'
+import {
+  queryKeys,
+  shelfCoffeePath,
+  shelfPath,
+  useAddCoffee,
+  useRouter,
+} from '#imports'
 import type { Member } from '#test/support/types'
-import { daysAgo, forgetLastShelf, tid } from '../../../fixtures'
+import {
+  daysAgo,
+  forgetLastShelf,
+  isFetching,
+  saveOnDevice,
+  tid,
+} from '../../../fixtures'
 import { failRequest, holdRequest, scenario, signIn } from '../../../server'
 
 let sarah: Member
@@ -86,6 +98,25 @@ describe('the Stock page', () => {
 
     await vi.waitFor(() => expect(page.find(tid('stock')).exists()).toBe(true))
     expect(page.find(tid('stock-skeleton')).exists()).toBe(false)
+  })
+
+  it('shows the coffees saved on this device at once while it refreshes them', async () => {
+    await scenario.coffee(sarah.shelf)
+    await saveOnDevice(
+      sarah.id,
+      [[queryKeys.stock(sarah.shelf.id), await $fetch(stockPath())]],
+      { updatedAt: Date.now() - 10 * 60 * 1000 },
+    )
+    await useRouter().push('/notifications')
+    const hold = holdRequest('GET', stockPath())
+
+    const page = await stock()
+
+    expect(page.find(tid('stock', 'coffee-card')).exists()).toBe(true)
+    expect(page.find(tid('stock-skeleton')).exists()).toBe(false)
+    expect(isFetching(queryKeys.stock(sarah.shelf.id))).toBe(true)
+
+    hold.release()
   })
 
   it('shows an error with a retry when the coffees fail to load', async () => {

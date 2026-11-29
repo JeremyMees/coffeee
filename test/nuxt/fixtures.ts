@@ -1,4 +1,6 @@
-import { useQueryClient } from '@tanstack/vue-query'
+import type { PersistedClient } from '@tanstack/query-persist-client-core'
+import { dehydrate, QueryClient, useQueryClient } from '@tanstack/vue-query'
+import { createStore, get, set } from 'idb-keyval'
 import { flushPromises } from '@vue/test-utils'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { Window as HappyWindow } from 'happy-dom'
@@ -220,10 +222,41 @@ export async function pickDate(pickerTestId: string, isoDate: string) {
   await flushPromises()
 }
 
-export function isFetching(queryKey: readonly unknown[]) {
-  const client = useNuxtApp().vueApp.runWithContext(() => useQueryClient())
+export function appQueryClient() {
+  return useNuxtApp().vueApp.runWithContext(() => useQueryClient())
+}
 
-  return client.isFetching({ queryKey }) > 0
+export function isFetching(queryKey: readonly unknown[]) {
+  return appQueryClient().isFetching({ queryKey }) > 0
+}
+
+const savedQueries = createStore('coffeee-saved-queries', 'users')
+
+export async function saveOnDevice(
+  userId: string,
+  queries: [queryKey: unknown[], data: unknown][],
+  saved: { buster?: string; timestamp?: number; updatedAt?: number } = {},
+) {
+  const client = new QueryClient()
+  queries.forEach(([queryKey, data]) =>
+    client.setQueryData(queryKey, data, { updatedAt: saved.updatedAt }),
+  )
+
+  await set(
+    userId,
+    {
+      buster: saved.buster ?? 'test',
+      timestamp: saved.timestamp ?? Date.now(),
+      clientState: dehydrate(client),
+    } satisfies PersistedClient,
+    savedQueries,
+  )
+}
+
+export async function savedOnDevice(userId: string) {
+  const saved = await get<PersistedClient>(userId, savedQueries)
+
+  return saved?.clientState.queries.map(query => query.queryKey)
 }
 
 export async function runOn<T>(route: string, use: () => T) {

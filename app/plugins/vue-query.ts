@@ -7,6 +7,8 @@ import {
   defaultShouldDehydrateQuery,
   dehydrate,
   hydrate,
+  MutationCache,
+  QueryCache,
   QueryClient,
   timeoutManager,
   VueQueryPlugin,
@@ -31,10 +33,18 @@ function rendersOnServer(query: Query) {
   return query.meta?.ssr === true && defaultShouldDehydrateQuery(query)
 }
 
+function statusOf(error: unknown) {
+  return (error as { statusCode?: number }).statusCode
+}
+
 function isClientError(error: unknown) {
-  const status = (error as { statusCode?: number }).statusCode
+  const status = statusOf(error)
 
   return status !== undefined && status < 500
+}
+
+async function forgetWhenSignedOut(error: unknown) {
+  if (import.meta.client && statusOf(error) === 401) await wipeSavedQueries()
 }
 
 export default defineNuxtPlugin({
@@ -42,10 +52,12 @@ export default defineNuxtPlugin({
   parallel: true,
   setup(nuxt) {
     const queryClient = new QueryClient({
+      queryCache: new QueryCache({ onError: forgetWhenSignedOut }),
+      mutationCache: new MutationCache({ onError: forgetWhenSignedOut }),
       defaultOptions: {
         queries: {
           staleTime: oneMinute,
-          gcTime: 5 * oneMinute,
+          gcTime: keptInMemoryFor,
           retry: (failures, error) => failures < 2 && !isClientError(error),
         },
       },

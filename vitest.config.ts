@@ -38,6 +38,15 @@ export default defineConfig({
           setupFiles: ['test/nuxt/setup.ts'],
           environment: 'nuxt',
           testTimeout: 15_000,
+          fakeTimers: {
+            toFake: [
+              'setTimeout',
+              'clearTimeout',
+              'setInterval',
+              'clearInterval',
+              'Date',
+            ],
+          },
           environmentOptions: {
             nuxt: {
               rootDir: fileURLToPath(new URL('.', import.meta.url)),

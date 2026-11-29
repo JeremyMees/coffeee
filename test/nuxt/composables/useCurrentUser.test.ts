@@ -4,12 +4,15 @@ import { eq } from 'drizzle-orm'
 import { pushSubscription, user } from '#server/db/schemas'
 import { useCurrentUser } from '#imports'
 import {
+  appQueryClient,
   currentPath,
   deviceEndpoint,
   fakeBadge,
   fakePushDevice,
   forgetBadge,
   forgetPushDevice,
+  saveOnDevice,
+  savedOnDevice,
 } from '../fixtures'
 import { database, failRequest, scenario, signIn } from '../server'
 import { testUser } from '#test/fixtures/users'
@@ -73,6 +76,16 @@ describe('signOut', () => {
 
     expect(remove).toHaveBeenCalledWith('pages')
     vi.unstubAllGlobals()
+  })
+
+  it('forgets the queries in the app and on this device', async () => {
+    await saveOnDevice('user-1', [[['me', 'stats'], { bags: 12 }]])
+    appQueryClient().setQueryData(['me', 'notifications'], [])
+
+    await signOut()
+
+    expect(appQueryClient().getQueryCache().getAll()).toEqual([])
+    expect(await savedOnDevice('user-1')).toBeUndefined()
   })
 
   it('stops push on this device before the session ends', async () => {

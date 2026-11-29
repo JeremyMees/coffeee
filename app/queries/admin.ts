@@ -20,6 +20,7 @@ export function useAdminEntries(
         query: toValue(query),
       }),
     placeholderData: keepPreviousData,
+    ...notSaved,
   })
 }
 

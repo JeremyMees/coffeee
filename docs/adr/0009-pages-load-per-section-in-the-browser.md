@@ -29,7 +29,9 @@ The research behind this is in
 ## Consequences
 
 - A section shows its skeleton only while its query has no data. A background
-  refetch keeps the content on screen.
+  refetch keeps the content on screen. Data saved on the device counts as data,
+  so a section that has some shows it at once when the app opens
+  ([ADR 0016](0016-per-person-data-is-kept-on-the-device.md)).
 - `QuerySection` shows the skeleton, an error with retry, an offline message
   with retry, or the content. Skeletons live in `app/components/skeletons` and
   are left out of coverage; the component or page using one tests that it shows

@@ -24,6 +24,8 @@ export async function signOut() {
 }
 
 export async function forgetCurrentUser() {
+  const queriesForgotten = forgetAllQueries()
+
   if ('caches' in window) await caches.delete('pages')
 
   await forgetDevicePush().catch(caught =>
@@ -35,4 +37,6 @@ export async function forgetCurrentUser() {
   useCurrentUser().value = null
 
   await navigateTo('/sign-in')
+
+  await queriesForgotten
 }

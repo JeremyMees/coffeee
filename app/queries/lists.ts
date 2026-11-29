@@ -20,5 +20,6 @@ export function useListSearch<Entry = ListEntry>(
       }),
     placeholderData: keepPreviousData,
     staleTime: 10 * 60 * 1000,
+    ...notSaved,
   })
 }

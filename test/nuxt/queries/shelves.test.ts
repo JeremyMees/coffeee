@@ -11,7 +11,12 @@ import {
 import { listShelfMembers } from '#server/utils/shelves'
 import type { Member } from '#test/support/types'
 import { shelfPath, useCurrentUser } from '#imports'
-import { currentPath, forgetLastShelf, runOn } from '../fixtures'
+import {
+  appQueryClient,
+  currentPath,
+  forgetLastShelf,
+  runOn,
+} from '../fixtures'
 import { database, scenario, signIn } from '../server'
 
 let sarah: Member
@@ -107,6 +112,24 @@ describe('useShelfLeave', () => {
     expect(await membersOf(tom.shelf.id)).toEqual(['Tom'])
     expect(shelves()?.map(shelf => shelf.id)).toEqual([sarah.shelf.id])
     await vi.waitFor(() => expect(currentPath()).toBe(shelfPath(sarah.shelf)))
+  })
+
+  it('forgets what it knew about the shelf it left', async () => {
+    await scenario.joinShelf(sarah, tom.shelf)
+    await signIn(sarah)
+    const client = appQueryClient()
+    client.setQueryData(['shelves', tom.shelf.id, 'stock'], ['Kiamabara'])
+    client.setQueryData(['shelves', sarah.shelf.id, 'stock'], ['Ayele Fulasa'])
+    const result = await runOn('/', useShelfLeave)
+
+    await result.mutateAsync(tom.shelf.id)
+
+    expect(
+      client.getQueryData(['shelves', tom.shelf.id, 'stock']),
+    ).toBeUndefined()
+    expect(client.getQueryData(['shelves', sarah.shelf.id, 'stock'])).toEqual([
+      'Ayele Fulasa',
+    ])
   })
 })
 

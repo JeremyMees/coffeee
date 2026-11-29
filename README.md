@@ -25,7 +25,8 @@ ones are easy to find and buy again.
 - **Verdicts and grind settings**: rate a coffee, say whether you would buy it
   again and save the grind setting that worked, then see what others with the
   same grinder used.
-- **Installable**: works as a PWA on your phone.
+- **Installable**: works as a PWA on your phone, and opens on the data it showed
+  last time while it checks for changes.
 
 The words the app uses, and what each one means, are in
 [GLOSSARY.md](GLOSSARY.md).
@@ -133,6 +134,17 @@ lower a budget, make the route do less work, run
 to `0` to see the new count in the failure message, and write that count in.
 Budgets only go down. The tests run on PGlite, which doesn't count the `begin`
 and `commit` of a transaction that Postgres in production does.
+
+## Data saved on the device
+
+The app saves Vue Query's cache in the browser's IndexedDB for each signed-in
+user and shows it as soon as the app opens, while it refreshes in the
+background. Saved data lasts 30 days, and is thrown away when a deploy changes
+the shape of an API response or the database schema: `nuxt build` writes a
+fingerprint of both into the app config as `responseFingerprint`, which needs
+the server types from `nuxt prepare` (run by `pnpm install`). Signing out,
+deleting the account and any 401 wipe it. What is saved, and what isn't, is in
+[ADR 0016](docs/adr/0016-per-person-data-is-kept-on-the-device.md).
 
 ## Cold start
 

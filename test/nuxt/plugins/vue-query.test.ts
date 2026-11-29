@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from '@tanstack/vue-query'
 import { useNuxtApp } from '#imports'
+import { saveOnDevice, savedOnDevice } from '../fixtures'
 
 function queryClient() {
   return useNuxtApp().vueApp.runWithContext(() => useQueryClient())
@@ -29,6 +30,57 @@ describe('the vue-query plugin', () => {
     expect(retry(0, { statusCode: 404 })).toBe(false)
   })
 
+  it('keeps a query a day in memory so it stays on the device', () => {
+    expect(queryClient().getDefaultOptions().queries!.gcTime).toBe(
+      24 * 60 * 60 * 1000,
+    )
+  })
+
+  it.each([
+    [
+      'query',
+      () =>
+        queryClient().query({
+          queryKey: ['me', 'stats'],
+          queryFn: () => Promise.reject({ statusCode: 401 }),
+        }),
+    ],
+    [
+      'change',
+      () =>
+        queryClient()
+          .getMutationCache()
+          .build(queryClient(), {
+            mutationFn: () => Promise.reject({ statusCode: 401 }),
+          })
+          .execute(undefined),
+    ],
+  ])(
+    'forgets what was saved on this device when a %s is refused for a missing session',
+    async (_kind, refused) => {
+      await saveOnDevice('user-1', [[['me', 'stats'], { bags: 12 }]])
+
+      await refused().catch(() => {})
+
+      await vi.waitFor(async () =>
+        expect(await savedOnDevice('user-1')).toBeUndefined(),
+      )
+    },
+  )
+
+  it('keeps what was saved when a query fails for another reason', async () => {
+    await saveOnDevice('user-1', [[['me', 'stats'], { bags: 12 }]])
+
+    await queryClient()
+      .query({
+        queryKey: ['me', 'stats'],
+        queryFn: () => Promise.reject({ statusCode: 403 }),
+      })
+      .catch(() => {})
+
+    expect(await savedOnDevice('user-1')).toEqual([['me', 'stats']])
+  })
+
   it('forgets the queries of a page once it is rendered', async () => {
     const client = queryClient()
     client.setQueryData(['stock', 'home'], ['Ayele Fulasa'])
@@ -41,7 +93,7 @@ describe('the vue-query plugin', () => {
   it('hands only the queries meant for the server render to the page', async () => {
     const nuxtApp = useNuxtApp()
     const client = queryClient()
-    await client.prefetchQuery({
+    await client.query({
       queryKey: ['roaster', 'square-mile'],
       queryFn: () => ({ name: 'Square Mile' }),
       meta: { ssr: true },

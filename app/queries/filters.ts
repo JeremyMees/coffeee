@@ -32,6 +32,7 @@ export function useFilterOptions(
       last.hasMore ? pages.length : undefined,
     enabled: () => toValue(enabled),
     placeholderData: keepPreviousData,
+    ...notSaved,
   })
 }
 
@@ -51,6 +52,7 @@ export function useFilterLabels(
       }),
     enabled: wanted,
     staleTime: Infinity,
+    ...notSaved,
   })
 
   function remember(query: BrowsingQuery, known: FilterLabels) {

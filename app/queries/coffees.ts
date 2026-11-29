@@ -46,6 +46,7 @@ export function useCoffeeMatch(
 
       return import.meta.client && name !== '' && roaster !== ''
     }),
+    ...notSaved,
   })
 }
 

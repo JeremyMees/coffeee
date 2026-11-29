@@ -1,6 +1,21 @@
+function signedOut(error: unknown) {
+  const status = (error as { statusCode?: number }).statusCode
+
+  if (import.meta.client && status === 401) {
+    wipeSavedQueries().catch(caught =>
+      console.error('Could not wipe the saved queries', caught),
+    )
+  }
+
+  return null
+}
+
 async function currentUser() {
   const user = useCurrentUser()
-  user.value ??= await useRequestFetch()('/api/me').catch(() => null)
+
+  user.value ??= await useRequestFetch()('/api/me').catch(signedOut)
+
+  if (import.meta.client && user.value) await restoreSavedQueries(user.value)
 
   return user.value
 }

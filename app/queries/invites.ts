@@ -7,6 +7,7 @@ export function useInvites() {
   return useQuery({
     queryKey: queryKeys.invites(),
     queryFn: () => request('/api/invites'),
+    ...notSaved,
   })
 }
 
@@ -31,6 +32,7 @@ export function useInviteLink(token: string) {
 
       return { invite, user }
     },
+    ...notSaved,
     gcTime: 0,
   })
 }

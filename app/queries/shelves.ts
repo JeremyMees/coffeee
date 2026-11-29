@@ -33,6 +33,8 @@ function useShelfGone() {
     }
 
     await navigateTo(lastShelfPath())
+
+    forgetShelfQueries(shelfId)
   }
 }
 

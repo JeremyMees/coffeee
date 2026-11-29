@@ -1,9 +1,10 @@
+import 'fake-indexeddb/auto'
 import { afterAll, afterEach, beforeEach, vi } from 'vitest'
 import { enableAutoUnmount } from '@vue/test-utils'
 import { useQueryClient } from '@tanstack/vue-query'
 import type { Email } from '#server/types/email'
 import type { PushMessage, PushTarget } from '#server/types/push'
-import { useNuxtApp } from '#imports'
+import { useNuxtApp, wipeSavedQueries } from '#imports'
 
 vi.mock('nitropack/runtime', () => import('#test/support/nitro'))
 
@@ -58,6 +59,7 @@ afterEach(async () => {
     await import('#test/nuxt/server')
   releaseHeldRequests()
   await settleRequests()
+  await wipeSavedQueries()
 })
 
 enableAutoUnmount(afterEach)
