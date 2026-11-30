@@ -3,6 +3,7 @@ useSearchShortcut()
 useAddCoffeeShortcut()
 useAppBadge()
 useUnreadRefresh()
+useShelfRefresh()
 
 const addRoaster = useAddRoaster()
 </script>

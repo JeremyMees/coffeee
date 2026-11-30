@@ -3,10 +3,11 @@ import {
   dehydrate,
   QueryClient,
   timeoutManager,
+  useQuery,
   useQueryClient,
 } from '@tanstack/vue-query'
 import { useNuxtApp } from '#imports'
-import { saveOnDevice, savedOnDevice } from '../fixtures'
+import { runOn, saveOnDevice, savedOnDevice, showApp } from '../fixtures'
 
 function queryClient() {
   return useNuxtApp().vueApp.runWithContext(() => useQueryClient())
@@ -14,8 +15,11 @@ function queryClient() {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   delete useNuxtApp().payload.vueQuery
 })
+
+const oneMinute = 60 * 1000
 
 describe('the vue-query plugin', () => {
   it('retries a failing server twice but never a refused request', () => {
@@ -29,6 +33,40 @@ describe('the vue-query plugin', () => {
     expect(retry(2, { statusCode: 500 })).toBe(false)
     expect(retry(0, { statusCode: 404 })).toBe(false)
   })
+
+  it('keeps data fresh for five minutes', () => {
+    expect(queryClient().getDefaultOptions().queries!.staleTime).toBe(
+      5 * oneMinute,
+    )
+  })
+
+  it.each([
+    [4, 0],
+    [6, 1],
+  ])(
+    'refreshes data fetched %i minutes ago %i times when the app comes back into view',
+    async (minutesAgo, refreshes) => {
+      const fetched = vi.fn(() => Promise.resolve({ bags: 12 }))
+      const stats = await runOn('/', () =>
+        useQuery({ queryKey: ['me', 'stats'], queryFn: fetched }),
+      )
+      await stats.suspense()
+      fetched.mockClear()
+      showApp('hidden')
+      queryClient().setQueryData(
+        ['me', 'stats'],
+        { bags: 12 },
+        {
+          updatedAt: Date.now() - minutesAgo * oneMinute,
+        },
+      )
+
+      showApp('visible')
+
+      await vi.waitFor(() => expect(fetched).toHaveBeenCalledTimes(refreshes))
+      expect(stats.isFetching.value).toBe(false)
+    },
+  )
 
   it('keeps a query a day in memory so it stays on the device', () => {
     expect(queryClient().getDefaultOptions().queries!.gcTime).toBe(

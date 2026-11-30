@@ -295,6 +295,7 @@ describe('pushing notifications', () => {
         { id: home.id, name: 'Home' },
         { id: coffeeId, name: 'Ayele Fulasa' },
       ),
+      shelfId: home.id,
       unread: 1,
     })
   })
@@ -347,6 +348,7 @@ describe('pushing notifications', () => {
         title: 'Home',
         body: 'Tom left Home',
         path: shelfPath({ id: home.id, name: 'Home' }),
+        shelfId: home.id,
         unread: 1,
       },
     ])

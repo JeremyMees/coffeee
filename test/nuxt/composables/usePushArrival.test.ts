@@ -17,6 +17,20 @@ describe('usePushArrival', () => {
     expect(arrived).toHaveBeenCalledOnce()
   })
 
+  it('says which shelf the push is about', async () => {
+    const worker = fakeWorker()
+    const arrived = vi.fn()
+    await runOn('/', () => usePushArrival(arrived))
+
+    worker.pushArrives('home')
+    worker.pushArrives()
+
+    expect(arrived.mock.calls).toEqual([
+      [{ shelfId: 'home' }],
+      [{ shelfId: undefined }],
+    ])
+  })
+
   it('ignores other messages from the service worker', async () => {
     const worker = fakeWorker()
     const arrived = vi.fn()

@@ -58,6 +58,17 @@ describe('the push service worker', () => {
     expect(worker.self.registration.showNotification).toHaveBeenCalledOnce()
   })
 
+  it('tells the windows which shelf the push is about', async () => {
+    const worker = await startWorker(1)
+
+    await worker.push({ ...message, shelfId: 'home' })
+
+    expect(worker.windows[0]!.postMessage).toHaveBeenCalledWith({
+      type: 'push-arrived',
+      shelfId: 'home',
+    })
+  })
+
   it('shows the notification when no window is open', async () => {
     const worker = await startWorker(0)
 

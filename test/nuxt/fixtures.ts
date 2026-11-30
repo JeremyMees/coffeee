@@ -438,9 +438,11 @@ export function fakeWorker() {
   })
 
   return {
-    pushArrives() {
+    pushArrives(shelfId?: string) {
       worker.dispatchEvent(
-        new MessageEvent('message', { data: { type: 'push-arrived' } }),
+        new MessageEvent('message', {
+          data: { type: 'push-arrived', shelfId },
+        }),
       )
     },
     says(data: unknown) {

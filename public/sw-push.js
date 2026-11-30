@@ -4,13 +4,14 @@ async function showUnread(unread) {
   await self.navigator.setAppBadge(unread).catch(() => null)
 }
 
-async function tellWindows() {
+async function tellWindows(shelfId) {
   const windows = await self.clients.matchAll({
     type: 'window',
     includeUncontrolled: true,
   })
 
-  for (const open of windows) open.postMessage({ type: 'push-arrived' })
+  for (const open of windows)
+    open.postMessage({ type: 'push-arrived', shelfId })
 }
 
 self.addEventListener('push', event => {
@@ -26,7 +27,7 @@ self.addEventListener('push', event => {
         data: { path: message.path },
       }),
       showUnread(message.unread),
-      tellWindows(),
+      tellWindows(message.shelfId),
     ]),
   )
 })

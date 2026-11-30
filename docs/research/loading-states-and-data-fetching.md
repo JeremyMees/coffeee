@@ -47,10 +47,11 @@ from reading code, not from profiling; they are hypotheses until measured.
   TanStack docs: one `QueryClient` per request, `dehydrate` into `useState` on
   `app:rendered`, `hydrate` on `app:created` (`app/plugins/vue-query.ts:34-62`;
   recipe: <https://tanstack.com/query/v5/docs/framework/vue/guides/ssr>).
-- Defaults: `staleTime` one minute, `gcTime` five minutes, two retries except
-  for 4xx (`app/plugins/vue-query.ts:40-48`). Some queries override: filter
-  labels `staleTime: Infinity` (`app/queries/filters.ts:53`), brew methods and
-  lists 10 minutes (`app/queries/brew-methods.ts:9`, `app/queries/lists.ts:22`).
+- Defaults: `staleTime` one minute (five since issue #124), `gcTime` five
+  minutes, two retries except for 4xx (`app/plugins/vue-query.ts:40-48`). Some
+  queries override: filter labels `staleTime: Infinity`
+  (`app/queries/filters.ts:53`), brew methods and lists 10 minutes
+  (`app/queries/brew-methods.ts:9`, `app/queries/lists.ts:22`).
 - Query hooks live in `app/queries/*.ts` (16 files, 921 lines). Counted by grep:
   18 `useQuery`, 4 `useInfiniteQuery`, 36 `useMutation`. 44 files import from
   `~/queries`. 16 test files under `test/nuxt/queries/`, plus

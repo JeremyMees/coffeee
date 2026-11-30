@@ -263,6 +263,21 @@ The service worker in `public/sw-push.js` tells every open window that a push
 arrived with a `push-arrived` message; `usePushArrival` runs a callback when one
 comes in, so other data can refresh on a push the same way.
 
+## Fresh for five minutes (issue #124)
+
+Data counted as fresh for one minute, so coming back to the app or opening a
+page after a minute refetched every query on it. It now counts as fresh for 5
+minutes (`staleTime` in `app/plugins/vue-query.ts`); queries with a longer time,
+like the lists and brew methods, keep theirs. Coming back within 5 minutes sends
+no requests.
+
+A shelf member's change still shows up quickly: a push about a shelf carries its
+`shelfId`, the service worker passes it on in the `push-arrived` message, and
+`useShelfRefresh` refreshes every query under `['shelves', shelfId]` in each
+open window. Without a push, for someone who turned it off or never allowed it,
+the change shows when the app opens or within 5 minutes. Your own changes still
+show at once through `useChanged`.
+
 ## Idle connections (issue #120)
 
 About half of production requests opened a new database connection. `pg` closes

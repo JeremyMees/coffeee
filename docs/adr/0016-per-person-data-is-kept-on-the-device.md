@@ -107,7 +107,8 @@ Not saved, marked with `notSaved` where the query is defined:
   next 401.
 - Someone removed from a shelf while the app is open keeps that shelf's saved
   data until the app opens again.
-- Data refreshes as often as before: when it is older than its stale time. How
-  often that is, and refreshing on push, is issue #124.
+- Data refreshes when it is older than its stale time, 5 minutes by default, and
+  a push about a shelf refreshes that shelf's data in every open window (issue
+  #124).
 - The Nuxt tests run on `fake-indexeddb`, and `test/nuxt/setup.ts` wipes the
   device after every test.

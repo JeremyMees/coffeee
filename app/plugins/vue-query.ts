@@ -14,7 +14,7 @@ import {
   VueQueryPlugin,
 } from '@tanstack/vue-query'
 
-const oneMinute = 60 * 1000
+const freshFor = 5 * 60 * 1000
 
 function detach<Timer>(timer: Timer): Timer {
   ;(timer as { unref?: () => void }).unref?.()
@@ -56,7 +56,7 @@ export default defineNuxtPlugin({
       mutationCache: new MutationCache({ onError: forgetWhenSignedOut }),
       defaultOptions: {
         queries: {
-          staleTime: oneMinute,
+          staleTime: freshFor,
           gcTime: keptInMemoryFor,
           retry: (failures, error) => failures < 2 && !isClientError(error),
         },

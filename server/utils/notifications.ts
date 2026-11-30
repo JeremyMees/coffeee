@@ -125,7 +125,12 @@ async function tellShelfNews(db: Database, news: Told, origin: string) {
     pushToUsers(db, {
       userIds: news.userIds,
       kind: news.kind,
-      message: { title: about.shelf, body: about.text, path: about.path },
+      message: {
+        title: about.shelf,
+        body: about.text,
+        path: about.path,
+        shelfId: news.shelfId,
+      },
     }).catch(caught => console.error('Could not send a push', caught)),
   ])
 }
