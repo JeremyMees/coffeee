@@ -18,11 +18,15 @@ screen while the refresh runs.
   database, keyed by their id, through `idb-keyval`.
   `app/utils/saved-queries.ts` saves and restores it;
   `app/composables/useSavedQueries.ts` connects it to the app.
-- The route middleware restores the entry as soon as `/api/me` says who is
-  signed in. On a page the browser renders itself, that happens before the page
-  renders. On a server-rendered page it waits until hydration is done: the
-  server rendered skeletons, and showing saved data during hydration would not
-  match them.
+- The route middleware restores the entry before the first page renders, for the
+  user saved on the device, or for the one `/api/me` names when none is saved
+  ([ADR 0017](0017-the-signed-in-app-opens-from-a-static-shell.md)). Only the
+  pre-rendered sign-in pages are hydrated, and there it waits until hydration is
+  done.
+- Restored queries are marked stale once, so each refreshes in the background
+  the first time a page uses it.
+- The signed-in user is saved under the key `signed-in` in the same store, so
+  the app knows whose entry to restore without asking the server first.
 - A change to the cache is saved within a second, all at once. Successful
   queries are saved; failed or pending ones, changes and the queries listed
   below are not.
@@ -51,12 +55,13 @@ screen while the refresh runs.
 - **Signing out and deleting the account.** `forgetCurrentUser` clears Vue
   Query's cache in memory and wipes the device.
 - **Any 401 response.** A query or a change refused with a 401, or a 401 for
-  `/api/me` in the route middleware, wipes the device.
+  `/api/me` in the route middleware or the session check behind a saved user,
+  wipes the device, the saved user included.
 - **Leaving or deleting a shelf** drops every query of that shelf, and the next
   save leaves it out.
 - **Being removed from a shelf.** `/api/me` reads the shelves from the database
-  when the app opens. Saved queries for a shelf that is no longer in that list
-  are left out of the restore and of the next save.
+  when the app opens. Saved queries for a shelf the saved user had and the fresh
+  one doesn't are dropped once `/api/me` answers.
 
 Wiping clears the entries of every user on the device, not only the current one.
 
@@ -106,7 +111,7 @@ Not saved, marked with `notSaved` where the query is defined:
 - A session revoked on another device keeps its saved data on this one until the
   next 401.
 - Someone removed from a shelf while the app is open keeps that shelf's saved
-  data until the app opens again.
+  data until the app opens again and `/api/me` answers.
 - Data refreshes when it is older than its stale time, 5 minutes by default, and
   a push about a shelf refreshes that shelf's data in every open window (issue
   #124).

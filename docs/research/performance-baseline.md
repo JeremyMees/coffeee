@@ -278,6 +278,15 @@ open window. Without a push, for someone who turned it off or never allowed it,
 the change shows when the app opens or within 5 minutes. Your own changes still
 show at once through `useChanged`.
 
+## Static app shell (issue #125)
+
+Signed-in pages were rendered by a function, and a cold start took 2.5–3 s to
+boot before it answered. The service worker waited up to 3 s on the network for
+every page, and 14 of 31 shelf page loads hit that timeout. Now the CDN serves
+one static shell, `/200.html`, for every signed-in page, and the service worker
+opens the app from its own copy without waiting on the network. Opening the app
+starts no function; only `/api` calls do. See ADR 0017.
+
 ## Idle connections (issue #120)
 
 About half of production requests opened a new database connection. `pg` closes

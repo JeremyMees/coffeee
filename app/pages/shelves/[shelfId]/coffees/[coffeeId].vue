@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ArrowLeftIcon } from '@lucide/vue'
-import { onlineManager } from '@tanstack/vue-query'
 import { useBrewMethods } from '~/queries/brew-methods'
 import {
   useCoffeeReviews,
@@ -48,9 +47,7 @@ useCanonicalSlug(
 
 useHead({ title: () => `${coffee.value?.name ?? 'Coffee'} · Coffeee` })
 
-await (onlineManager.isOnline() ? coffeeQuery.suspense() : undefined)
-showMissing(error.value)
-watch(error, showMissing)
+watch(error, showMissing, { immediate: true })
 </script>
 
 <template>

@@ -1,9 +1,12 @@
 import { getSessionCookie } from 'better-auth/cookies'
 import { defineEventHandler, getRequestURL, sendRedirect } from 'h3'
+import { appShellPath } from '#shared/utils/app-shell'
 import { isPublicPath, signInFor } from '#shared/utils/sign-in'
 
 function rendersPage(path: string) {
-  return !path.startsWith('/api/') && !path.startsWith('/_')
+  return (
+    !path.startsWith('/api/') && !path.startsWith('/_') && path !== appShellPath
+  )
 }
 
 export default defineEventHandler(event => {

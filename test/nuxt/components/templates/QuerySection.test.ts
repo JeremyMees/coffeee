@@ -51,9 +51,10 @@ describe('QuerySection', () => {
     expect(wrapper.find(tid('items-skeleton')).exists()).toBe(false)
   })
 
-  it('keeps the skeleton until the page finished hydrating', async () => {
+  it('keeps the skeleton until a server-rendered page finished hydrating', async () => {
     const nuxtApp = useNuxtApp()
     nuxtApp.isHydrating = true
+    nuxtApp.payload.serverRendered = true
     const { query, mount } = section({})
     const wrapper = await mount()
 
@@ -66,6 +67,7 @@ describe('QuerySection', () => {
     nuxtApp.isHydrating = false
     await nuxtApp.callHook('app:suspense:resolve')
     await nextTick()
+    delete nuxtApp.payload.serverRendered
 
     expect(wrapper.get(tid('items-content')).text()).toBe('Ayele')
   })

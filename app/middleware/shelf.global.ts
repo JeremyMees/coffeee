@@ -1,12 +1,20 @@
-export default defineNuxtRouteMiddleware(to => {
-  const param = 'shelfId' in to.params ? to.params.shelfId : undefined
-  const user = useCurrentUser().value
+function shelfOf(shelfId: string) {
+  return useCurrentUser().value?.shelves.find(found => found.id === shelfId)
+}
 
-  if (!param || !user) return
+export default defineNuxtRouteMiddleware(async to => {
+  const param = 'shelfId' in to.params ? to.params.shelfId : undefined
+
+  if (!param || !useCurrentUser().value) return
 
   const shelfId = idFrom(param)
 
-  const shelf = user.shelves.find(found => found.id === shelfId)
+  let shelf = shelfOf(shelfId)
+
+  if (!shelf) {
+    await sessionChecked()
+    shelf = shelfOf(shelfId)
+  }
 
   if (!shelf) {
     return abortNavigation(

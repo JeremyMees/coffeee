@@ -40,6 +40,7 @@ describe('signed-out page requests', () => {
     '/invite/a-token',
     '/api/me',
     '/_vercel/ping',
+    '/200.html',
   ])('leave %s alone', async path => {
     const response = await visit(path)
 

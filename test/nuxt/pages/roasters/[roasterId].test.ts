@@ -21,6 +21,7 @@ import {
   forgetShareSheet,
   isFetching,
   tid,
+  saveOnDevice,
 } from '../../fixtures'
 import { failRequest, holdRequest, scenario, signIn } from '../../server'
 
@@ -193,7 +194,9 @@ describe('a roaster page that loads per section', () => {
 
     const page = await openRoaster()
 
-    expect(page.get(tid('roaster-title')).text()).toBe('Square Mile')
+    await vi.waitFor(() =>
+      expect(page.get(tid('roaster-title')).text()).toBe('Square Mile'),
+    )
     expect(page.find(tid('roaster-coffees-skeleton')).exists()).toBe(true)
 
     hold.release()
@@ -244,7 +247,14 @@ describe('a roaster page that loads per section', () => {
     expect(page.find(tid('roaster-title')).exists()).toBe(false)
   })
 
-  it('shows the roaster at once on its first render', async () => {
+  it('shows the roaster saved on this device on its first render', async () => {
+    await saveOnDevice(sarah.id, [
+      [
+        queryKeys.roaster(squareMile.id),
+        await $fetch(`/api/roasters/${squareMile.id}`),
+      ],
+    ])
+
     const page = await openRoaster()
 
     expect(page.get(tid('roaster-title')).text()).toBe('Square Mile')
@@ -253,23 +263,22 @@ describe('a roaster page that loads per section', () => {
     expect(page.find(tid('roaster-title-placeholder')).exists()).toBe(false)
   })
 
-  it('stays on the roasters until the roaster loaded', async () => {
+  it('opens at once from the roasters and fills in the roaster', async () => {
     const page = await openRoaster('/roasters')
     await vi.waitFor(() =>
       expect(page.find(tid('roaster-result')).exists()).toBe(true),
     )
     const hold = holdRequest('GET', `/api/roasters/${squareMile.id}`)
 
-    const opening = useRouter().push(roasterPath(squareMile))
+    await useRouter().push(roasterPath(squareMile))
     await vi.waitFor(() =>
-      expect(isFetching(queryKeys.roaster(squareMile.id))).toBe(true),
+      expect(page.find(tid('roaster-header-skeleton')).exists()).toBe(true),
     )
 
-    expect(page.find(tid('roaster-result')).exists()).toBe(true)
+    expect(isFetching(queryKeys.roaster(squareMile.id))).toBe(true)
     expect(page.find(tid('roaster-title')).exists()).toBe(false)
 
     hold.release()
-    await opening
 
     await vi.waitFor(() =>
       expect(page.get(tid('roaster-title')).text()).toBe('Square Mile'),

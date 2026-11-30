@@ -14,6 +14,7 @@ const sarah = testUser()
 afterEach(() => {
   closeSavedQueries()
   useNuxtApp().isHydrating = false
+  delete useNuxtApp().payload.serverRendered
 })
 
 describe('restoreSavedQueries', () => {
@@ -31,12 +32,36 @@ describe('restoreSavedQueries', () => {
     const nuxtApp = useNuxtApp()
     await saveOnDevice(sarah.id, [[['me', 'stats'], { bags: 12 }]])
     nuxtApp.isHydrating = true
+    nuxtApp.payload.serverRendered = true
 
     await restoreSavedQueries(sarah)
 
     expect(appQueryClient().getQueryData(['me', 'stats'])).toBeUndefined()
 
     await nuxtApp.hooks.callHook('app:suspense:resolve')
+
+    expect(appQueryClient().getQueryData(['me', 'stats'])).toEqual({
+      bags: 12,
+    })
+  })
+
+  it('refreshes what it restored the first time a page uses it', async () => {
+    await saveOnDevice(sarah.id, [[['me', 'stats'], { bags: 12 }]])
+
+    await restoreSavedQueries(sarah)
+
+    expect(appQueryClient().getQueryState(['me', 'stats'])?.isInvalidated).toBe(
+      true,
+    )
+  })
+
+  it('restores at once while the static app shell starts', async () => {
+    const nuxtApp = useNuxtApp()
+    await saveOnDevice(sarah.id, [[['me', 'stats'], { bags: 12 }]])
+    nuxtApp.isHydrating = true
+    nuxtApp.payload.serverRendered = false
+
+    await restoreSavedQueries(sarah)
 
     expect(appQueryClient().getQueryData(['me', 'stats'])).toEqual({
       bags: 12,

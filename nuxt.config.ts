@@ -1,5 +1,12 @@
+import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
+import type { Nitro } from 'nitropack'
+import {
+  appShellEdgeRoute,
+  appShellFallbackDenylist,
+  appShellPath,
+} from './shared/utils/app-shell.ts'
 import { blobHost } from './shared/utils/photos.ts'
 import { botEdgeRoutes } from './shared/utils/bots.ts'
 import { deploymentOrigin } from './shared/utils/deployment.ts'
@@ -11,6 +18,13 @@ import {
 import { z } from 'zod'
 
 const photoHost = blobHost(process.env)
+const hashedScripts = {
+  prerender: true,
+  security: {
+    headers: { contentSecurityPolicy: { 'script-src': ["'self'"] } },
+  },
+}
+let builtNitro: Nitro | undefined
 const description = 'Your coffee shelf, and every coffee you ever bought.'
 
 export default defineNuxtConfig({
@@ -49,17 +63,13 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
-  routeRules: Object.fromEntries(
-    staticPublicPaths.map(path => [
-      path,
-      {
-        prerender: true,
-        security: {
-          headers: { contentSecurityPolicy: { 'script-src': ["'self'"] } },
-        },
-      },
-    ]),
-  ),
+  routeRules: {
+    '/**': { ssr: false },
+    [appShellPath]: { ...hashedScripts, ssr: false },
+    ...Object.fromEntries(
+      staticPublicPaths.map(path => [path, { ...hashedScripts, ssr: true }]),
+    ),
+  },
 
   runtimeConfig: {
     databaseUrl: z.string(),
@@ -161,6 +171,7 @@ export default defineNuxtConfig({
           ...botEdgeRoutes(),
           ...signedOutEdgeRoutes(),
           signedOutUserEdgeRoute(),
+          appShellEdgeRoute(),
         ] as never,
       },
     },
@@ -264,7 +275,11 @@ export default defineNuxtConfig({
     workbox: {
       globPatterns: ['**/*.{js,css,woff2,png,svg,ico}'],
       globIgnores: ['og-image.png'],
-      navigateFallback: null,
+      additionalManifestEntries: [
+        { url: appShellPath, revision: randomUUID() },
+      ],
+      navigateFallback: appShellPath,
+      navigateFallbackDenylist: appShellFallbackDenylist,
       importScripts: ['/sw-push.js'],
       runtimeCaching: [
         {
@@ -300,6 +315,16 @@ export default defineNuxtConfig({
   },
 
   hooks: {
+    'nitro:init': nitro => {
+      builtNitro = nitro
+    },
+    'nuxt-security:prerenderedHeaders': headers => {
+      const shell = builtNitro?.options.vercel?.config?.routes?.find(
+        route => 'dest' in route && route.dest === appShellPath,
+      )
+
+      if (shell) Object.assign(shell, { headers: headers[appShellPath] })
+    },
     close: nuxt => {
       const analyze = nuxt.options.build.analyze
       const analyzing =

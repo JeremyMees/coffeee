@@ -22,12 +22,24 @@ export const saveDelay = 1000
 
 export const notSaved = { meta: { saved: false }, gcTime: 5 * oneMinute }
 
+const signedInKey = 'signed-in'
+
 let store: UseStore | undefined
 
 function savedQueries() {
   store ??= createStore('coffeee-saved-queries', 'users')
 
   return store
+}
+
+export function saveSignedInUser(user: CurrentUser) {
+  const plain: CurrentUser = JSON.parse(JSON.stringify(user))
+
+  return set(signedInKey, plain, savedQueries())
+}
+
+export function savedSignedInUser() {
+  return get<CurrentUser>(signedInKey, savedQueries())
 }
 
 export function isSavedQuery(query: Query) {
@@ -124,8 +136,10 @@ export function openSavedQueries(
     maxAge: savedFor,
   })
     .catch(caught => console.error('Could not restore the queries', caught))
-    .then(() => {
+    .then(async () => {
       if (stopped) return
+
+      await queryClient.invalidateQueries({ refetchType: 'none' })
 
       unsubscribe = queryClient.getQueryCache().subscribe(event => {
         if (['added', 'removed', 'updated'].includes(event.type)) saveSoon()

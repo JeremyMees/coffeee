@@ -28,6 +28,7 @@ import {
   submit,
   tid,
   type,
+  saveOnDevice,
 } from '../../fixtures'
 import {
   database,
@@ -361,7 +362,7 @@ describe('a coffee page that loads per section', () => {
           name: 'Square Mile',
         }),
     },
-  ])('stays on $from until the coffee loaded', async ({ route }) => {
+  ])('opens at once from $from and fills in the coffee', async ({ route }) => {
     const page = await mountSuspended(App, {
       route: await route(),
       attachTo: document.body,
@@ -371,16 +372,15 @@ describe('a coffee page that loads per section', () => {
     )
     const hold = holdRequest('GET', `/api/coffees/${ayele.id}`)
 
-    const opening = useRouter().push(coffeePath(ayele))
+    await useRouter().push(coffeePath(ayele))
     await vi.waitFor(() =>
-      expect(isFetching(queryKeys.coffee(ayele.id))).toBe(true),
+      expect(page.find(tid('coffee-header-skeleton')).exists()).toBe(true),
     )
 
-    expect(page.find(tid('catalog-result')).exists()).toBe(true)
+    expect(isFetching(queryKeys.coffee(ayele.id))).toBe(true)
     expect(page.find(tid('coffee-title')).exists()).toBe(false)
 
     hold.release()
-    await opening
 
     await vi.waitFor(() =>
       expect(page.get(tid('coffee-title')).text()).toBe('Ayele Fulasa'),
@@ -389,7 +389,11 @@ describe('a coffee page that loads per section', () => {
     expect(page.find(tid('coffee-edit')).exists()).toBe(true)
   })
 
-  it('shows the coffee at once on its first render', async () => {
+  it('shows the coffee saved on this device on its first render', async () => {
+    await saveOnDevice(sarah.id, [
+      [queryKeys.coffee(ayele.id), await $fetch(`/api/coffees/${ayele.id}`)],
+    ])
+
     const page = await openCoffee()
 
     expect(page.get(tid('coffee-title')).text()).toBe('Ayele Fulasa')

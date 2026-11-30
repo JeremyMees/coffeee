@@ -35,7 +35,6 @@ export function useRoaster(roasterId: MaybeRefOrGetter<string>) {
   return useQuery({
     queryKey: computed(() => queryKeys.roaster(toValue(roasterId))),
     queryFn: () => request(`/api/roasters/${toValue(roasterId)}`),
-    meta: { ssr: true },
   })
 }
 

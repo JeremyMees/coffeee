@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import App from '~/app.vue'
-import { useAddCoffee, useCurrentUser, useRouter } from '#imports'
+import {
+  useAddCoffee,
+  useCurrentUser,
+  useRouter,
+  wipeSavedQueries,
+} from '#imports'
 import {
   byTestId,
   click,
@@ -73,6 +78,7 @@ describe('sharing into Coffeee', () => {
 
   it('keeps the shared link through signing in', async () => {
     useCurrentUser().value = null
+    await wipeSavedQueries()
 
     await share({ url: 'https://roaster.example/ayele' })
 

@@ -25,8 +25,8 @@ ones are easy to find and buy again.
 - **Verdicts and grind settings**: rate a coffee, say whether you would buy it
   again and save the grind setting that worked, then see what others with the
   same grinder used.
-- **Installable**: works as a PWA on your phone, and opens on the data it showed
-  last time while it checks for changes.
+- **Installable**: works as a PWA on your phone, opens without waiting on the
+  network, and shows the data it showed last time while it checks for changes.
 
 The words the app uses, and what each one means, are in
 [GLOSSARY.md](GLOSSARY.md).
@@ -190,6 +190,12 @@ hashes instead of a nonce
 preview points to the deployment that built them: `VERCEL_URL` on a preview, and
 `NUXT_PUBLIC_SITE_URL`, set as a build variable in the deploy workflow, in
 production. See
-[ADR 0014](docs/adr/0014-signed-out-visitors-skip-the-page-render.md). The
+[ADR 0014](docs/adr/0014-signed-out-visitors-skip-the-page-render.md).
+
+No signed-in page is rendered on the server either. The build pre-renders one
+empty app shell, `/200.html`, that the edge serves for every page and the
+service worker keeps on the device; the browser renders the page and checks the
+session in the background
+([ADR 0017](docs/adr/0017-the-signed-in-app-opens-from-a-static-shell.md)). The
 baseline these changes are measured against, and how to measure it again, is in
 [docs/research/performance-baseline.md](docs/research/performance-baseline.md).

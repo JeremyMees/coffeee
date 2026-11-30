@@ -1,7 +1,7 @@
 export function useLocale() {
   return useState('locale', () =>
     import.meta.server
-      ? pickLocale(useRequestHeaders(['accept-language'])['accept-language'])
+      ? fallbackLocale
       : pickLocale(navigator.languages.join(',')),
   )
 }

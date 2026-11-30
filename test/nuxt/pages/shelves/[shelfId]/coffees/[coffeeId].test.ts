@@ -27,6 +27,7 @@ import {
   submit,
   tid,
   type,
+  saveOnDevice,
 } from '../../../../fixtures'
 import {
   database,
@@ -708,7 +709,7 @@ describe('a coffee page that loads per section', () => {
     },
   )
 
-  it('stays on the stock until the coffee loaded', async () => {
+  it('opens at once from the stock and fills in the coffee', async () => {
     const shown = await ayele()
     const page = await mountSuspended(App, {
       route: shelfPath(sarah.shelf),
@@ -722,18 +723,17 @@ describe('a coffee page that loads per section', () => {
       `/api/shelves/${sarah.shelf.id}/coffees/${shown.id}`,
     )
 
-    const opening = useRouter().push(shelfCoffeePath(sarah.shelf, shown))
+    await useRouter().push(shelfCoffeePath(sarah.shelf, shown))
     await vi.waitFor(() =>
-      expect(isFetching(queryKeys.shelfCoffee(sarah.shelf.id, shown.id))).toBe(
-        true,
-      ),
+      expect(page.find(tid('coffee-header-skeleton')).exists()).toBe(true),
     )
 
-    expect(page.find(tid('stock', 'coffee-card')).exists()).toBe(true)
+    expect(isFetching(queryKeys.shelfCoffee(sarah.shelf.id, shown.id))).toBe(
+      true,
+    )
     expect(page.find(tid('coffee-title')).exists()).toBe(false)
 
     hold.release()
-    await opening
 
     await vi.waitFor(() =>
       expect(page.get(tid('coffee-title')).text()).toBe('Ayele Fulasa'),
@@ -742,8 +742,16 @@ describe('a coffee page that loads per section', () => {
     expect(page.find(tid('coffee-edit')).exists()).toBe(true)
   })
 
-  it('shows the coffee at once on its first render', async () => {
-    const page = await openCoffee(await ayele())
+  it('shows the coffee saved on this device on its first render', async () => {
+    const shown = await ayele()
+    await saveOnDevice(sarah.id, [
+      [
+        queryKeys.shelfCoffee(sarah.shelf.id, shown.id),
+        await $fetch(`/api/shelves/${sarah.shelf.id}/coffees/${shown.id}`),
+      ],
+    ])
+
+    const page = await openCoffee(shown)
 
     expect(page.get(tid('coffee-title')).text()).toBe('Ayele Fulasa')
     expect(page.find(tid('coffee-photo')).exists()).toBe(true)

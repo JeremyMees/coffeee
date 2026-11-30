@@ -5,7 +5,6 @@ import {
   BookmarkIcon,
   PencilIcon,
 } from '@lucide/vue'
-import { onlineManager } from '@tanstack/vue-query'
 import { useCatalogPages } from '~/queries/catalog'
 import { useRoaster } from '~/queries/roasters'
 
@@ -54,9 +53,7 @@ function coffeesIn(data: { pages: CatalogPage[] }) {
   return data.pages.flatMap(loaded => loaded.coffees)
 }
 
-await (onlineManager.isOnline() ? roasterQuery.suspense() : undefined)
-showMissing(error.value)
-watch(error, showMissing)
+watch(error, showMissing, { immediate: true })
 </script>
 
 <template>

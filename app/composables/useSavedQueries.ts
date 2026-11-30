@@ -10,7 +10,9 @@ export function restoreSavedQueries(user: CurrentUser) {
   const fingerprint = useAppConfig().responseFingerprint
   const restore = () => openSavedQueries(client, user, fingerprint)
 
-  if (!nuxtApp.isHydrating) return restore()
+  if (!nuxtApp.isHydrating || !nuxtApp.payload.serverRendered) {
+    return restore()
+  }
 
   nuxtApp.hooks.hookOnce('app:suspense:resolve', async () => {
     await restore()

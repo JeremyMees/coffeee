@@ -27,13 +27,15 @@ builds can run over plain http.
 ## The static pages use hashes instead of a nonce
 
 Sign-in, sign-up, forgot-password and reset-password are pre-rendered when the
-app is built and served from the CDN (issue #116), so there is no request to
-make a nonce for. For these pages nuxt-security hashes every inline script while
-pre-rendering and puts the hashes in `script-src`. It sends the policy in a
-`<meta>` tag in the page and, through `ssg.exportToPresets`, as response headers
-from Vercel's build output, together with the other security headers. On every
-other host, a Nitro plugin from nuxt-security sends the same headers with the
-pre-rendered file.
+app is built and served from the CDN (issue #116), and so is the app shell every
+signed-in page opens from (issue #125,
+[ADR 0017](0017-the-signed-in-app-opens-from-a-static-shell.md)), so there is no
+request to make a nonce for. For these pages nuxt-security hashes every inline
+script while pre-rendering and puts the hashes in `script-src`. It sends the
+policy in a `<meta>` tag in the page and, through `ssg.exportToPresets`, as
+response headers from Vercel's build output, together with the other security
+headers. On every other host, a Nitro plugin from nuxt-security sends the same
+headers with the pre-rendered file.
 
 Their `script-src` is `'self'` plus those hashes, set in `routeRules` in
 `nuxt.config.ts`, without `'strict-dynamic'`. With a nonce, `'strict-dynamic'`
@@ -54,3 +56,8 @@ loading bar's.
 The e2e test `test/e2e/static-pages.spec.ts` loads each page, also from the
 service worker's cache, and fails on any content security policy violation the
 browser reports.
+
+The shell reaches Vercel through a rewrite, and Nitro's header routes come after
+it, so `nuxt.config.ts` copies the headers nuxt-security writes for `/200.html`
+onto the rewrite route. `test/e2e/app-shell.spec.ts` checks the shell's policy
+and loads a signed-in page from the service worker without violations.

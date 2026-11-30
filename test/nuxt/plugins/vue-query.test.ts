@@ -1,11 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import {
-  dehydrate,
-  QueryClient,
-  timeoutManager,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/vue-query'
+import { timeoutManager, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useNuxtApp } from '#imports'
 import { runOn, saveOnDevice, savedOnDevice, showApp } from '../fixtures'
 
@@ -16,7 +10,6 @@ function queryClient() {
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
-  delete useNuxtApp().payload.vueQuery
 })
 
 const oneMinute = 60 * 1000
@@ -117,46 +110,6 @@ describe('the vue-query plugin', () => {
       .catch(() => {})
 
     expect(await savedOnDevice('user-1')).toEqual([['me', 'stats']])
-  })
-
-  it('forgets the queries of a page once it is rendered', async () => {
-    const client = queryClient()
-    client.setQueryData(['stock', 'home'], ['Ayele Fulasa'])
-
-    await useNuxtApp().hooks.callHook('app:rendered', {} as never)
-
-    expect(client.getQueryCache().getAll()).toEqual([])
-  })
-
-  it('hands only the queries meant for the server render to the page', async () => {
-    const nuxtApp = useNuxtApp()
-    const client = queryClient()
-    await client.query({
-      queryKey: ['roaster', 'square-mile'],
-      queryFn: () => ({ name: 'Square Mile' }),
-      meta: { ssr: true },
-    })
-    client.setQueryData(['stock', 'home'], ['Ayele Fulasa'])
-
-    await nuxtApp.hooks.callHook('app:rendered', {} as never)
-
-    const handed = nuxtApp.payload.vueQuery as ReturnType<typeof dehydrate>
-    expect(handed.queries.map(query => query.queryKey)).toEqual([
-      ['roaster', 'square-mile'],
-    ])
-  })
-
-  it('starts the browser with the queries the server rendered', async () => {
-    const nuxtApp = useNuxtApp()
-    const server = new QueryClient()
-    server.setQueryData(['roaster', 'square-mile'], { name: 'Square Mile' })
-    nuxtApp.payload.vueQuery = dehydrate(server)
-
-    await nuxtApp.hooks.callHook('app:created', nuxtApp.vueApp)
-
-    expect(queryClient().getQueryData(['roaster', 'square-mile'])).toEqual({
-      name: 'Square Mile',
-    })
   })
 
   it('lets a server exit while query timers are pending', () => {

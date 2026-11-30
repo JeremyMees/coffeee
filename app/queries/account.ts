@@ -36,6 +36,6 @@ export function useAccountDelete() {
   return useMutation({
     mutationFn: (heirs: Record<string, string>) =>
       $fetch('/api/me', { method: 'DELETE', body: { heirs } }),
-    onSuccess: forgetCurrentUser,
+    onSuccess: () => forgetCurrentUser(),
   })
 }

@@ -1,5 +1,10 @@
 # Pages render straight away and load per section in the browser
 
+Partly replaced by
+[ADR 0017](0017-the-signed-in-app-opens-from-a-static-shell.md): the server no
+longer renders the layout and skeletons of signed-in pages, and the coffee,
+shelf coffee and roaster pages no longer wait for their data.
+
 Pages used to wait for their data before showing anything: setup awaited
 `suspense()`, so after a tap the old page stayed on screen until every query for
 the new page had finished. That is what made the app feel slow.

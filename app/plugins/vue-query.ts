@@ -1,12 +1,5 @@
-import type {
-  DehydratedState,
-  Query,
-  VueQueryPluginOptions,
-} from '@tanstack/vue-query'
+import type { VueQueryPluginOptions } from '@tanstack/vue-query'
 import {
-  defaultShouldDehydrateQuery,
-  dehydrate,
-  hydrate,
   MutationCache,
   QueryCache,
   QueryClient,
@@ -28,10 +21,6 @@ timeoutManager.setTimeoutProvider({
   setInterval: (callback, delay) => detach(setInterval(callback, delay)),
   clearInterval: intervalId => clearInterval(intervalId),
 })
-
-function rendersOnServer(query: Query) {
-  return query.meta?.ssr === true && defaultShouldDehydrateQuery(query)
-}
 
 function statusOf(error: unknown) {
   return (error as { statusCode?: number }).statusCode
@@ -66,18 +55,5 @@ export default defineNuxtPlugin({
     const options: VueQueryPluginOptions = { queryClient }
 
     nuxt.vueApp.use(VueQueryPlugin, options)
-
-    nuxt.hooks.hook('app:created', () => {
-      const state = nuxt.payload.vueQuery as DehydratedState | undefined
-
-      if (state) hydrate(queryClient, state)
-    })
-
-    nuxt.hooks.hook('app:rendered', () => {
-      nuxt.payload.vueQuery = dehydrate(queryClient, {
-        shouldDehydrateQuery: rendersOnServer,
-      })
-      queryClient.clear()
-    })
   },
 })

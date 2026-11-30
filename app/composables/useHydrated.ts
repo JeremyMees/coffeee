@@ -1,6 +1,9 @@
 export function useHydrated() {
   const nuxtApp = useNuxtApp()
-  const hydrated = ref(import.meta.client && !nuxtApp.isHydrating)
+  const hydrated = ref(
+    import.meta.client &&
+      (!nuxtApp.isHydrating || !nuxtApp.payload.serverRendered),
+  )
 
   if (!hydrated.value) {
     nuxtApp.hooks.hookOnce('app:suspense:resolve', () => {

@@ -90,3 +90,12 @@ without one.
 On hosts other than Vercel, Nitro serves the pre-rendered files before its
 middleware runs, so `server/middleware/bots.ts` no longer refuses `sitewatch` on
 these four pages there. On Vercel the edge route still does.
+
+## Signed-in pages are static too
+
+Since issue #125 the edge rewrites every other page request to the static app
+shell, after the routes above, so a signed-in visitor doesn't start a function
+either. The order matters: a request without the session cookie still matches
+the redirect to sign in first. See
+[ADR 0017](0017-the-signed-in-app-opens-from-a-static-shell.md). The Nitro
+middleware lets `/200.html` through, so the build can pre-render it.

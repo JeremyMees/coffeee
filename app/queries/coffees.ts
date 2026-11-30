@@ -23,7 +23,6 @@ export function useShelfCoffee(
     ),
     queryFn: () =>
       request(`/api/shelves/${toValue(shelfId)}/coffees/${toValue(coffeeId)}`),
-    meta: { ssr: true },
   })
 }
 
@@ -96,7 +95,6 @@ export function useCoffee(coffeeId: MaybeRefOrGetter<string>) {
   return useQuery({
     queryKey: computed(() => queryKeys.coffee(toValue(coffeeId))),
     queryFn: () => request(`/api/coffees/${toValue(coffeeId)}`),
-    meta: { ssr: true },
   })
 }
 
