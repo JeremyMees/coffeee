@@ -333,8 +333,70 @@ page after a week.
 To be measured in Sentry once this has been in production for a week: the share
 of API requests that open a new connection, against 48% in the baseline.
 
+## Measured again (issue #126)
+
+Measured on 7 December 2026, for the week since the static shell went live:
+release `c8185a4`, deployed 30 November 2026 at 10:21 UTC, up to 7 December at
+08:00 UTC, about 6.9 days.
+
+### What Sentry shows
+
+| Measure                     | Baseline, 30 days       | 30 November – 7 December         |
+| --------------------------- | ----------------------- | -------------------------------- |
+| Page loads                  | 79                      | none recorded                    |
+| Navigations                 | 171                     | none recorded                    |
+| API calls traced            | about 1,235             | 2 sampled, about 20 extrapolated |
+| Shelf page loads over 3 s   | 14 of 31                | can't be measured                |
+| API p50 / p75 / p95         | 97 ms / 212 ms / 2.75 s | too few to tell                  |
+| Requests opening connection | 48%                     | too few to tell                  |
+
+The browser stopped reporting. The shell and the sign-in pages are pre-rendered,
+so their runtime config is the one the build had, and the deploy workflow gave
+`NUXT_PUBLIC_SENTRY_DSN` to the functions only (`--env`), not to the build. The
+pages on production carried `sentry:{dsn:""}`, so the browser SDK loaded but
+sent nothing. A headless Chrome on production confirmed it: no request to
+Sentry. The sign-in pages lost their traces when they became static (29
+November), and every page lost them with the shell.
+
+Without browser traces, API calls carry no `sentry-trace` header, so the server
+samples them at its own 10% instead of following the browser's 100%. That is why
+only 2 API transactions were kept.
+
+The last browser traces came from release `ae196aa`, the build from before the
+#113 changes that installed apps still ran from their service worker, up to 29
+November at 19:23 UTC.
+
+### What Vercel shows
+
+Not measured. This machine has no Vercel login or token, and the Usage page and
+`vercel logs requests` both need one. Active CPU, function calls, cold boots and
+memory, including the memory check from the idle connections section, are still
+open.
+
+### Fix
+
+The deploy workflow now passes `NUXT_PUBLIC_SENTRY_DSN` to the build as well
+(`--build-env`), and `test/unit/github/deploy-workflow.test.ts` fails if any
+public value the functions get is missing from the build. After the next
+production deploy, the shell should carry the DSN:
+
+```bash
+curl -s https://www.coffeee.app/200.html | grep -o 'sentry:{dsn:"[^"]*"'
+```
+
+### Decision
+
+Postponed. One week of data was lost to the missing DSN, and the Vercel numbers
+couldn't be read, so there is nothing yet to weigh a server cache against. What
+is known points away from one: opening the app no longer starts a function, the
+coffee detail and shelf lists are one query each, and per-person data is read
+from the device first. Measure again a week after the fix is deployed, with a
+Vercel token, and decide then.
+
 ## Measuring again
 
+- **Browser reporting**: before reading any browser numbers, check that the
+  shell carries the Sentry DSN, with the `curl` above.
 - **Region**:
   `curl -s -o /dev/null -D - https://www.coffeee.app/sign-in | grep x-vercel-id`.
   The last region before the request id is the one the function ran in.

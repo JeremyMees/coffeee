@@ -196,6 +196,9 @@ No signed-in page is rendered on the server either. The build pre-renders one
 empty app shell, `/200.html`, that the edge serves for every page and the
 service worker keeps on the device; the browser renders the page and checks the
 session in the background
-([ADR 0017](docs/adr/0017-the-signed-in-app-opens-from-a-static-shell.md)). The
-baseline these changes are measured against, and how to measure it again, is in
+([ADR 0017](docs/adr/0017-the-signed-in-app-opens-from-a-static-shell.md)).
+Pre-rendered pages keep the public runtime config the build had, so every
+`NUXT_PUBLIC_` value the functions get is passed to the build too; a test checks
+the deploy workflow for it. The baseline these changes are measured against, and
+how to measure it again, is in
 [docs/research/performance-baseline.md](docs/research/performance-baseline.md).

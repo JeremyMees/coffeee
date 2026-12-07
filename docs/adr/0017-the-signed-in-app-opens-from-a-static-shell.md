@@ -79,6 +79,10 @@ just before closing the app hadn't been saved yet.
   rewrite route carries the headers nuxt-security writes for `/200.html`,
   because the header routes Nitro writes come after the rewrite and don't apply
   to it.
+- The shell's public runtime config is fixed at build time. A `NUXT_PUBLIC_`
+  value given only to the functions never reaches the browser. The Sentry DSN
+  was missed this way for the first week, so the deploy workflow gives every
+  public value to the build as well, and a test checks it.
 - Vue Query no longer dehydrates anything for the browser, because no page with
   data is server-rendered.
 - A session revoked on another device shows the saved data until `/api/me`
