@@ -324,7 +324,7 @@ describe('AddCoffeeSheet', () => {
         }),
       ]),
     )
-    expect(currentPath()).toBe(shelfPath(sarah.shelf))
+    await vi.waitFor(() => expect(currentPath()).toBe(shelfPath(sarah.shelf)))
   })
 
   it('buys again a coffee that is still in stock, filled in from its last bag', async () => {
