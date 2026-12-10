@@ -10,6 +10,7 @@ import {
 } from '#server/utils/invites'
 import { listNotifications, setEmailedKinds } from '#server/utils/notifications'
 import { createShelf, listShelves } from '#server/utils/shelves'
+import { changeUser } from '#server/utils/users'
 import { createTestDatabase, createTestUser } from '#test/support/database'
 import { runtimeConfig } from '#test/support/nitro'
 
@@ -567,5 +568,40 @@ describe('the app auth instance', () => {
 
     expect(user).toMatchObject({ role: 'admin' })
     expect(useAuth()).toBe(auth)
+  })
+})
+
+describe('a paused user', () => {
+  it('cannot sign in until an admin unpauses them', async () => {
+    const { db, signUpWithPassword, signInWithPassword, followLink } =
+      await setup()
+    const { admin, token } = await invite(db)
+    await signUpWithPassword('tom@example.com', token)
+    const confirmed = await followLink(current.sent[0]!.values.link)
+    const { user } = await signInWithPassword('tom@example.com')
+    expect(confirmed.status).toBe(302)
+
+    await changeUser(db, {
+      userId: user.id,
+      adminId: admin.id,
+      changes: { paused: true },
+    })
+
+    await expect(signInWithPassword('tom@example.com')).rejects.toMatchObject({
+      body: {
+        code: 'BANNED_USER',
+        message: 'Your account is paused. Ask an admin to unpause it.',
+      },
+    })
+
+    await changeUser(db, {
+      userId: user.id,
+      adminId: admin.id,
+      changes: { paused: false },
+    })
+
+    expect(await signInWithPassword('tom@example.com')).toMatchObject({
+      user: { id: user.id },
+    })
   })
 })

@@ -5,9 +5,15 @@ const route = useRoute()
 const hydrated = useHydrated()
 const signingIn = ref(false)
 
-const refused = computed(
-  () => hydrated.value && typeof route.query.error === 'string',
-)
+const refusal = computed(() => {
+  if (!hydrated.value) return undefined
+
+  const errors = [route.query.error].flat().filter(Boolean)
+
+  if (errors.includes('BANNED_USER')) return 'paused'
+
+  return errors.length > 0 ? 'invite' : undefined
+})
 const reset = computed(() => hydrated.value && route.query.reset === 'done')
 const redirectPath = computed(() => safeRedirect(route.query.redirect))
 
@@ -39,7 +45,17 @@ useHead({ title: 'Sign in · Coffeee' })
       </CardHeader>
       <CardContent class="flex flex-col gap-4">
         <Alert
-          v-if="refused"
+          v-if="refusal === 'paused'"
+          variant="destructive"
+          data-testid="sign-in-refused"
+        >
+          <AlertTitle>Your account is paused</AlertTitle>
+          <AlertDescription>
+            Ask an admin to unpause it, then sign in again.
+          </AlertDescription>
+        </Alert>
+        <Alert
+          v-else-if="refusal === 'invite'"
           variant="destructive"
           data-testid="sign-in-refused"
         >

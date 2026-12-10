@@ -124,7 +124,10 @@ export function createAuth(config: AuthConfig) {
       },
     },
     plugins: [
-      admin(),
+      admin({
+        bannedUserMessage:
+          'Your account is paused. Ask an admin to unpause it.',
+      }),
       oAuthProxy({ productionURL: config.productionUrl }),
       ...(config.plugins ?? []),
     ],

@@ -88,6 +88,7 @@ export const queryKeys = {
   notificationEmails: () => ['me', 'notifications', 'emails'],
   notificationPushes: () => ['me', 'notifications', 'pushes'],
   admin: () => ['admin'],
+  adminUsers: () => ['admin', 'users'],
   adminEntries: (list: AdminList, query: Record<string, string>) => [
     'admin',
     list,

@@ -84,3 +84,26 @@ export function useAdminEntryDelete() {
     onSuccess: changed,
   })
 }
+
+export function useAdminUsers() {
+  const request = useRequestFetch()
+
+  return useQuery({
+    queryKey: queryKeys.adminUsers(),
+    queryFn: () => request('/api/admin/users'),
+    ...notSaved,
+  })
+}
+
+export function useAdminUserChange() {
+  const changed = useChanged()
+
+  return useMutation({
+    mutationFn: (input: { userId: string; changes: UserChanges }) =>
+      $fetch(`/api/admin/users/${input.userId}`, {
+        method: 'PATCH',
+        body: input.changes,
+      }),
+    onSuccess: () => changed({ type: 'users' }),
+  })
+}

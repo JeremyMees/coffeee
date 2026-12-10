@@ -11,6 +11,7 @@ import {
 import { notificationKinds, optionalEmailKinds } from './notifications'
 import { isOriginCode, originListFields } from './origins'
 import { roastersPageSize } from './roasters'
+import { userRoles } from './users'
 import type { DescribedCoffee } from '../types/coffee'
 import type { OriginListField } from '../types/origins'
 import type { FreezeDates } from '../types/purchases'
@@ -231,6 +232,18 @@ export const originListSearchSchema = z.extend(listSearchSchema, {
     z.transform(codes => codes.split(',').filter(isOriginCode)),
   ),
 })
+
+export const userChangesSchema = z
+  .object({
+    role: z.optional(z.enum(userRoles)),
+    paused: z.optional(z.boolean()),
+  })
+  .check(
+    z.refine(
+      changes => changes.role !== undefined || changes.paused !== undefined,
+      { error: 'Change the role or pause the user' },
+    ),
+  )
 
 export const inviteEmailSchema = z.object({
   email: z.pipe(

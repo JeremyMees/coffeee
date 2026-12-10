@@ -11,6 +11,7 @@ export type Change =
   | { type: 'members'; shelfId: string }
   | { type: 'shelfInvites'; shelfId: string }
   | { type: 'invites' }
+  | { type: 'users' }
   | { type: 'myInvites' }
 
 type StaleRule<Kind extends Change['type']> = (
@@ -112,6 +113,7 @@ const staleAfter: { [Kind in Change['type']]: StaleRule<Kind> } = {
   ],
   shelfInvites: ({ shelfId }) => [keyLike(...queryKeys.shelfInvites(shelfId))],
   invites: () => [keyLike(...queryKeys.invites())],
+  users: () => [keyLike(...queryKeys.adminUsers())],
   myInvites: () => [keyLike(...queryKeys.notifications())],
 }
 

@@ -147,7 +147,12 @@ turned on push; every kind is pushed until the user switches it off. _Avoid_:
 Alert, activity, message
 
 **Admin**: A user who may rename, merge and delete entries in the shared lists,
-and edit any coffee. _Avoid_: Moderator, shelf owner
+edit any coffee, invite people, and change other users' roles or pause them.
+_Avoid_: Moderator, shelf owner
+
+**Paused**: A user an admin has shut out for now. They are signed out and cannot
+sign in until an admin unpauses them; their coffee, shelves and ratings stay.
+Better Auth calls this banned. _Avoid_: Banned, suspended, blocked, disabled
 
 **Catalog**: Everything shared by all users: coffees, roasters, flavor notes,
 origins, regions, processes, varietals and grinders. A coffee in the catalog can

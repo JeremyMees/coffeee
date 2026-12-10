@@ -20,6 +20,7 @@ describe('the admin page', () => {
         .findAll(tid('admin-link'))
         .map(link => [link.text(), link.attributes('href')]),
     ).toEqual([
+      ['Users', '/admin/users'],
       ['Invites', '/admin/invites'],
       ['Coffees', '/admin/lists/coffees'],
       ['Roasters', '/admin/lists/roasters'],

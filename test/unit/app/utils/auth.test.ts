@@ -9,6 +9,9 @@ describe('authErrorMessage', () => {
     expect(authErrorMessage({ code: 'INVALID_EMAIL_OR_PASSWORD' })).toBe(
       "That email and password don't match.",
     )
+    expect(authErrorMessage({ code: 'BANNED_USER' })).toBe(
+      'Your account is paused. Ask an admin to unpause it.',
+    )
   })
 
   it('falls back to the message from the server', () => {

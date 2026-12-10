@@ -18,6 +18,26 @@ describe('sign-in page', () => {
     )
   })
 
+  it('explains that Google sent back both the invite and another error', async () => {
+    const page = await mountSuspended(App, {
+      route: '/sign-in?error=invite&error=unable_to_create_user',
+    })
+
+    expect(page.get(tid('sign-in-refused')).text()).toContain(
+      'Coffeee is invite-only',
+    )
+  })
+
+  it('tells a paused user to ask an admin', async () => {
+    const page = await mountSuspended(App, {
+      route: '/sign-in?error=invite&error=BANNED_USER',
+    })
+
+    expect(page.get(tid('sign-in-refused')).text()).toContain(
+      'Your account is paused',
+    )
+  })
+
   it('confirms a changed password', async () => {
     const page = await mountSuspended(App, { route: '/sign-in?reset=done' })
 

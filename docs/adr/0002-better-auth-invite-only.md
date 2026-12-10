@@ -21,6 +21,18 @@ to stay comfortably inside the free tiers.
 - **Supabase Auth / Clerk**: hosted, but adds a second vendor and either couples
   us to Supabase or hits paid tiers as users grow.
 
+## Pausing people and changing roles
+
+Admins see everyone who joined on `/admin/users`, where they can make someone an
+admin or a user again, and pause or unpause them. Pausing sets the admin
+plugin's `banned` flag, so its session hook refuses to sign them in, and deletes
+their sessions. We write the columns ourselves (`server/utils/users.ts`) rather
+than calling the plugin's `banUser` and `setRole`, so the rules stay in one
+place that the PGlite tests cover: an admin cannot change their own account, and
+pausing leaves their coffee, shelves and invites as they are. A paused user's
+open app keeps working until its session cookie cache runs out, up to an hour
+(ADR 0009); a paused or demoted admin loses admin routes on the next request.
+
 Email and password sign-in was added later, once the app needed to send email
 for shelves; see ADR 0004.
 

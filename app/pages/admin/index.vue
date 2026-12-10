@@ -8,7 +8,10 @@ useHead({ title: 'Admin · Coffeee' })
 const sections = [
   {
     title: 'People',
-    links: [{ label: 'Invites', to: '/admin/invites' }],
+    links: [
+      { label: 'Users', to: '/admin/users' },
+      { label: 'Invites', to: '/admin/invites' },
+    ],
   },
   {
     title: 'Shared lists',
@@ -24,7 +27,7 @@ const sections = [
   <main>
     <PageHeader title="Admin" hide-add />
     <p class="mt-3 text-xs">
-      Invite people and keep the lists everyone shares clean.
+      Manage people and invites, and keep the lists everyone shares clean.
     </p>
     <section
       v-for="section in sections"
