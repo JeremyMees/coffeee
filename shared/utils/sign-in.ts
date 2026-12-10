@@ -1,4 +1,7 @@
+export const welcomePath = '/welcome'
+
 export const staticPublicPaths = [
+  welcomePath,
   '/sign-in',
   '/sign-up',
   '/forgot-password',
@@ -25,10 +28,9 @@ export function signInFor(fullPath: string): {
   path: string
   query: Record<string, string>
 } {
-  return {
-    path: '/sign-in',
-    query: fullPath === '/' ? {} : { redirect: fullPath },
-  }
+  if (fullPath === '/') return { path: welcomePath, query: {} }
+
+  return { path: '/sign-in', query: { redirect: fullPath } }
 }
 
 export const sessionCookie = '__Secure-better-auth.session_token'
@@ -47,7 +49,7 @@ export function signedOutEdgeRoutes() {
       src: '^/$',
       missing: signedOut,
       status: 302,
-      headers: { Location: '/sign-in' },
+      headers: { Location: welcomePath },
     },
     {
       src: `^/((?!${skippedOnTheEdge.join('|')})[^.]+)$`,

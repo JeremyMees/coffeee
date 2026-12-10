@@ -12,9 +12,14 @@ import {
 } from '#shared/utils/sign-in'
 
 describe('isPublicPath', () => {
-  it.each(['/sign-in', '/sign-up', '/forgot-password', '/invite/token'])(
-    'lets %s through without signing in',
-    path => expect(isPublicPath(path)).toBe(true),
+  it.each([
+    '/welcome',
+    '/sign-in',
+    '/sign-up',
+    '/forgot-password',
+    '/invite/token',
+  ])('lets %s through without signing in', path =>
+    expect(isPublicPath(path)).toBe(true),
   )
 
   it.each(['/', '/notifications', '/invite'])('asks to sign in for %s', path =>
@@ -30,8 +35,15 @@ describe('signInFor', () => {
     })
   })
 
-  it('leaves out the redirect for the home page', () => {
-    expect(signInFor('/')).toEqual({ path: '/sign-in', query: {} })
+  it('sends people from the home page to the welcome page', () => {
+    expect(signInFor('/')).toEqual({ path: '/welcome', query: {} })
+  })
+
+  it('keeps the home page shortcuts for after signing in', () => {
+    expect(signInFor('/?add=coffee')).toEqual({
+      path: '/sign-in',
+      query: { redirect: '/?add=coffee' },
+    })
   })
 })
 
@@ -50,7 +62,7 @@ function edgeRedirectFor(path: string) {
 
 describe('signedOutEdgeRoutes', () => {
   it.each([
-    ['/', '/sign-in'],
+    ['/', '/welcome'],
     ['/notifications', '/sign-in?redirect=/notifications'],
     [
       '/shelves/home-ab12/library',
@@ -61,6 +73,7 @@ describe('signedOutEdgeRoutes', () => {
   })
 
   it.each([
+    '/welcome',
     '/sign-in',
     '/sign-up',
     '/forgot-password',
@@ -87,6 +100,7 @@ describe('signedOutEdgeRoutes', () => {
 describe('staticPublicPaths', () => {
   it('are the public pages that need no data from the server', () => {
     expect(staticPublicPaths).toEqual([
+      '/welcome',
       '/sign-in',
       '/sign-up',
       '/forgot-password',
@@ -98,6 +112,7 @@ describe('staticPublicPaths', () => {
 
 describe('leavesWhenSignedIn', () => {
   it.each([
+    '/welcome',
     '/sign-in',
     '/sign-up',
     '/forgot-password',

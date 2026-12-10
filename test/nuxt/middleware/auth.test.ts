@@ -37,6 +37,12 @@ beforeEach(() => {
 })
 
 describe('signed-out visitors', () => {
+  it('are sent from the home page to the welcome page', async () => {
+    await mountSuspended(App, { route: '/' })
+
+    expect(currentPath()).toBe('/welcome')
+  })
+
   it('are sent to sign in and brought back to the page they asked for', async () => {
     await mountSuspended(App, { route: '/admin/invites' })
 
@@ -81,6 +87,7 @@ describe('signed-in visitors', () => {
   })
 
   it.each([
+    '/welcome',
     '/sign-in',
     '/sign-up',
     '/forgot-password',

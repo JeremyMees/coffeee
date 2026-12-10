@@ -1,5 +1,13 @@
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import { START_LOCATION } from 'vue-router'
 import type { RouteLocationNormalized } from 'vue-router'
 
@@ -11,6 +19,10 @@ const afterTheMock = '~/router.options?mocked'
 const { default: options }: typeof import('~/router.options') = await import(
   afterTheMock
 )
+
+beforeAll(async () => {
+  await useRouter().push('/sign-in')
+})
 
 beforeEach(() => {
   finished.fullPath = '/stock'

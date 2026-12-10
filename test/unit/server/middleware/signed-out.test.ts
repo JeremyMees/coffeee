@@ -20,10 +20,10 @@ describe('signed-out page requests', () => {
     )
   })
 
-  it('go to sign in without a redirect from the home page', async () => {
+  it('go to the welcome page from the home page', async () => {
     const response = await visit('/')
 
-    expect(response.headers.get('location')).toBe('/sign-in')
+    expect(response.headers.get('location')).toBe('/welcome')
   })
 
   it('send scanners probing unknown paths to sign in', async () => {
@@ -33,6 +33,7 @@ describe('signed-out page requests', () => {
   })
 
   it.each([
+    '/welcome',
     '/sign-in',
     '/sign-up',
     '/forgot-password',

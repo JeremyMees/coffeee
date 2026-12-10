@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import { test as withPeople } from './support/fixtures'
 
 const staticPages = [
+  ['/welcome', 'welcome-title'],
   ['/sign-in', 'sign-in-title'],
   ['/sign-up', 'sign-up-title'],
   ['/forgot-password', 'forgot-title'],
@@ -110,6 +111,15 @@ test('lands a signed-out visitor sent to sign in on the static page', async ({
   expect(url.searchParams.get('redirect')).toBe('/notifications')
   expect(response!.headers()['content-security-policy']).toContain("'sha256-")
 })
+
+withPeople(
+  'sends a signed-in visitor from the welcome page into the app',
+  async ({ page }) => {
+    await page.goto('/welcome')
+
+    await expect(page).toHaveURL(/\/shelves\//)
+  },
+)
 
 withPeople(
   'sends a signed-in visitor from sign in into the app',

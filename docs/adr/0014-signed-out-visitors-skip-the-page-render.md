@@ -91,6 +91,13 @@ On hosts other than Vercel, Nitro serves the pre-rendered files before its
 middleware runs, so `server/middleware/bots.ts` no longer refuses `sitewatch` on
 these four pages there. On Vercel the edge route still does.
 
+## The home page sends signed-out visitors to a welcome page
+
+Since [ADR 0018](0018-signed-out-visitors-land-on-a-welcome-page.md), a
+signed-out request for `/` goes to the static `/welcome` page instead of
+`/sign-in`, at the edge, in the Nitro middleware and in the route middleware.
+Every other signed-out page request still goes to sign in.
+
 ## Signed-in pages are static too
 
 Since issue #125 the edge rewrites every other page request to the static app

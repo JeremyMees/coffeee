@@ -2,8 +2,15 @@ import { expect, test } from '@playwright/test'
 import { test as withPeople } from './support/fixtures'
 import { expectTouchable, phone } from './support/touch'
 
-test('sends anonymous visitors to sign in with Google', async ({ page }) => {
+test('welcomes anonymous visitors and lets them sign in with Google', async ({
+  page,
+}) => {
   await page.goto('/')
+
+  await expect(page).toHaveURL(/\/welcome$/)
+  await expect(page.getByTestId('welcome-title')).toBeVisible()
+
+  await page.getByTestId('welcome-sign-in').click()
 
   await expect(page).toHaveURL(/\/sign-in$/)
   await expect(page.getByTestId('sign-in-google')).toBeVisible()

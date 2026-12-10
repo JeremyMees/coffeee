@@ -27,6 +27,7 @@ describe('appShellEdgeRoute', () => {
   })
 
   it.each([
+    '/welcome',
     '/sign-in',
     '/sign-up',
     '/forgot-password',
@@ -64,6 +65,7 @@ describe('appShellFallbackDenylist', () => {
   })
 
   it.each([
+    '/welcome',
     '/sign-in',
     '/sign-in?redirect=/notifications',
     '/sign-up',
