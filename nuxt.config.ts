@@ -20,9 +20,11 @@ import { z } from 'zod'
 const photoHost = blobHost(process.env)
 const hashedScripts = {
   prerender: true,
-  security: {
-    headers: { contentSecurityPolicy: { 'script-src': ["'self'"] } },
-  },
+  ...(process.env.NODE_ENV !== 'development' && {
+    security: {
+      headers: { contentSecurityPolicy: { 'script-src': ["'self'"] } },
+    },
+  }),
 }
 let builtNitro: Nitro | undefined
 const description = 'Your coffee shelf, and every coffee you ever bought.'

@@ -49,6 +49,10 @@ ones, and subresource integrity stays off. It would have worked with the service
 worker: the precache stores each file under its hashed name, so the bytes it
 serves always match the hash in the page.
 
+`nuxt dev` doesn't pre-render, so there are no hashes and `'self'` alone blocks
+the inline scripts, and the page never starts. In development these routes keep
+the default policy with a nonce, like every other page.
+
 Styles keep `'unsafe-inline'`, as on the other pages. Hashing the inline styles
 would switch that off and block the `style` attributes Vue renders, like the
 loading bar's.
