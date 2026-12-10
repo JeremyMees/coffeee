@@ -16,6 +16,7 @@ const props = defineProps<{
   invalid?: boolean
 }>()
 
+const open = ref(false)
 const search = ref('')
 const searched = refDebounced(search, 150)
 
@@ -63,6 +64,11 @@ function pick(event: Event, entry: OriginEntry) {
   event.preventDefault()
   model.value = [...model.value, { origin: entry.origin, name: entry.name }]
   search.value = ''
+  open.value = false
+}
+
+function moveOn(event: KeyboardEvent) {
+  if (pickThenMoveOn(event, search.value.trim() !== '')) open.value = false
 }
 
 function remove(removed: string) {
@@ -73,7 +79,7 @@ function remove(removed: string) {
 <template>
   <div class="flex flex-col gap-2">
     <PickedChips :chips="chips" :data-testid="`${id}-chips`" @remove="remove" />
-    <Combobox ignore-filter open-on-focus>
+    <Combobox v-model:open="open" ignore-filter open-on-focus open-on-click>
       <ComboboxAnchor>
         <ComboboxInput
           v-bind="$attrs"
@@ -82,7 +88,9 @@ function remove(removed: string) {
           :placeholder="origins.length ? placeholder : 'Pick an origin first'"
           :disabled="!origins.length"
           autocomplete="off"
+          enterkeyhint="next"
           :aria-invalid="invalid ? true : undefined"
+          @keydown.enter="moveOn"
         />
       </ComboboxAnchor>
       <ComboboxList class="rounded-[18px] p-1.5 font-mono ring-primary">

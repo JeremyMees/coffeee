@@ -119,3 +119,45 @@ export function firstStepWithError(steps: FormStep[], fields: string[]) {
 
   return index === -1 ? null : index + 1
 }
+
+const fieldSelector = [
+  'input:not([type="hidden"]):not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  'button[aria-haspopup]:not([disabled])',
+].join(', ')
+
+export function focusNextField(from: HTMLElement) {
+  const scope = from.closest('[data-pane]') ?? from.closest('form') ?? document
+  const fields = [...scope.querySelectorAll<HTMLElement>(fieldSelector)]
+  const next = fields
+    .slice(fields.indexOf(from) + 1)
+    .find(field => field.tabIndex >= 0)
+
+  if (next) next.focus()
+  else from.blur()
+}
+
+export function pickThenMoveOn(event: KeyboardEvent, typed: boolean) {
+  const input = event.target as HTMLInputElement
+
+  event.preventDefault()
+  event.stopPropagation()
+
+  if (typed) {
+    const list = document.getElementById(
+      input.getAttribute('aria-controls') ?? '',
+    )
+    const option =
+      list?.querySelector<HTMLElement>('[role="option"][data-highlighted]') ??
+      list?.querySelector<HTMLElement>('[role="option"]')
+
+    if (!option) return false
+
+    option.click()
+  }
+
+  focusNextField(input)
+
+  return true
+}

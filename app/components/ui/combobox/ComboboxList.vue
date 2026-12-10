@@ -50,6 +50,7 @@ function closeOnLabel(event: CustomEvent<{ originalEvent: PointerEvent }>) {
         )
       "
       @pointer-down-outside="closeOnLabel"
+      @mousedown.prevent
     >
       <slot />
     </ComboboxContent>

@@ -8,6 +8,8 @@ import {
   pickerOptions,
   pickOption,
   type,
+  addNextField,
+  pressEnter,
 } from '../../fixtures'
 import { scenario, signIn } from '../../server'
 
@@ -156,5 +158,29 @@ describe('ListPicker', () => {
 
     await vi.waitFor(() => expect(pickerOptions()).toEqual([]))
     label.remove()
+  })
+
+  it('moves to the next field when return is pressed on the entry already picked', async () => {
+    await mountPicker({ modelValue: 'Square Mile' })
+    const next = addNextField()
+
+    await pressEnter('roaster')
+
+    expect(byTestId('roaster')!.getAttribute('enterkeyhint')).toBe('next')
+    expect(document.activeElement).toBe(next)
+    next.remove()
+  })
+
+  it('picks the top match on return, then moves to the next field', async () => {
+    const picker = await mountPicker({ modelValue: 'Square Mile' })
+    const next = addNextField()
+    await type('roaster', 'la cabra')
+    await vi.waitFor(() => expect(pickerOptions()).toEqual(['La Cabra']))
+
+    await pressEnter('roaster')
+
+    expect(picker.emitted('update:modelValue')).toEqual([['La Cabra']])
+    expect(document.activeElement).toBe(next)
+    next.remove()
   })
 })

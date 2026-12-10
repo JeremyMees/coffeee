@@ -19,6 +19,7 @@ const props = withDefaults(
   { params: () => ({}) },
 )
 
+const open = ref(false)
 const search = ref(model.value)
 const searched = refDebounced(search, 150)
 
@@ -35,10 +36,22 @@ const canCreate = computed(
     key.value !== '' &&
     !entries.value.some(entry => nameKey(entry.name) === key.value),
 )
+
+function moveOn(event: KeyboardEvent) {
+  const typed = key.value !== '' && key.value !== nameKey(model.value)
+
+  if (pickThenMoveOn(event, typed)) open.value = false
+}
 </script>
 
 <template>
-  <Combobox v-model="model" ignore-filter open-on-focus>
+  <Combobox
+    v-model="model"
+    v-model:open="open"
+    ignore-filter
+    open-on-focus
+    open-on-click
+  >
     <ComboboxAnchor>
       <ComboboxInput
         v-bind="$attrs"
@@ -46,7 +59,9 @@ const canCreate = computed(
         v-model="search"
         :placeholder="placeholder"
         autocomplete="off"
+        enterkeyhint="next"
         :aria-invalid="invalid ? true : undefined"
+        @keydown.enter="moveOn"
       />
     </ComboboxAnchor>
     <ComboboxList class="rounded-[18px] p-1.5 font-mono ring-primary">

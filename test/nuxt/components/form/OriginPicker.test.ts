@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import OriginPicker from '~/components/form/OriginPicker.vue'
 import {
@@ -9,6 +9,8 @@ import {
   originOptions,
   pickOrigin,
   type,
+  addNextField,
+  pressEnter,
 } from '../../fixtures'
 
 function mountPicker(props: Record<string, unknown> = {}) {
@@ -78,5 +80,41 @@ describe('OriginPicker', () => {
     expect(byTestId('coffee-origins')!.getAttribute('aria-invalid')).toBe(
       'true',
     )
+  })
+
+  it('keeps focus in the search while an option is pressed', async () => {
+    await mountPicker()
+    await type('coffee-origins', 'ethi')
+    const option = document.querySelector('[data-testid="origin-option"]')!
+    const press = new MouseEvent('mousedown', {
+      bubbles: true,
+      cancelable: true,
+    })
+
+    option.dispatchEvent(press)
+
+    expect(press.defaultPrevented).toBe(true)
+  })
+
+  it('closes its list after a pick', async () => {
+    await mountPicker()
+
+    await pickOrigin('ethi', 'Ethiopia')
+
+    await vi.waitFor(() => expect(originOptions()).toEqual([]))
+  })
+
+  it('moves to the next field when return is pressed with nothing typed', async () => {
+    await mountPicker()
+    const next = addNextField()
+    await type('coffee-origins', '')
+
+    await pressEnter('coffee-origins')
+
+    expect(byTestId('coffee-origins')!.getAttribute('enterkeyhint')).toBe(
+      'next',
+    )
+    expect(document.activeElement).toBe(next)
+    next.remove()
   })
 })

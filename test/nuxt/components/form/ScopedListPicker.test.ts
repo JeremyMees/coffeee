@@ -9,6 +9,8 @@ import {
   inputValue,
   pickScoped,
   type,
+  addNextField,
+  pressEnter,
 } from '../../fixtures'
 import { scenario, signIn } from '../../server'
 
@@ -152,5 +154,25 @@ describe('ScopedListPicker', () => {
     await mountPicker({ invalid: true })
 
     expect(byTestId('coffee-farms')!.getAttribute('aria-invalid')).toBe('true')
+  })
+
+  it('closes its list after a pick', async () => {
+    await mountPicker()
+
+    await pickScoped('coffee-farms', 'paraiso', 'El Paraiso')
+
+    await vi.waitFor(() => expect(optionTexts()).toEqual([]))
+  })
+
+  it('moves to the next field when return is pressed with nothing typed', async () => {
+    await mountPicker()
+    const next = addNextField()
+    await type('coffee-farms', '')
+
+    await pressEnter('coffee-farms')
+
+    expect(byTestId('coffee-farms')!.getAttribute('enterkeyhint')).toBe('next')
+    expect(document.activeElement).toBe(next)
+    next.remove()
   })
 })

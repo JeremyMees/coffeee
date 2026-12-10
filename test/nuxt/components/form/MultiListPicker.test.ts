@@ -9,6 +9,8 @@ import {
   inputValue,
   pickMulti,
   type,
+  addNextField,
+  pressEnter,
 } from '../../fixtures'
 import { scenario, signIn } from '../../server'
 
@@ -121,5 +123,58 @@ describe('MultiListPicker', () => {
     expect(byTestId('coffee-producers')!.getAttribute('aria-invalid')).toBe(
       'true',
     )
+  })
+
+  it('closes its list after a pick', async () => {
+    await mountPicker()
+
+    await pickMulti('coffee-producers', 'nest', 'Nestor Lasso')
+
+    await vi.waitFor(() => expect(optionTexts()).toEqual([]))
+  })
+
+  it('tells the keyboard that return moves to the next field', async () => {
+    await mountPicker()
+
+    expect(byTestId('coffee-producers')!.getAttribute('enterkeyhint')).toBe(
+      'next',
+    )
+  })
+
+  it('moves to the next field when return is pressed with nothing typed', async () => {
+    await mountPicker()
+    const next = addNextField()
+    await type('coffee-producers', '')
+
+    await pressEnter('coffee-producers')
+
+    expect(document.activeElement).toBe(next)
+    await vi.waitFor(() => expect(optionTexts()).toEqual([]))
+    next.remove()
+  })
+
+  it('picks the top match on return, then moves to the next field', async () => {
+    const picker = await mountPicker()
+    const next = addNextField()
+    await type('coffee-producers', 'nestor lasso')
+    await vi.waitFor(() => expect(optionTexts()).toEqual(['Nestor Lasso']))
+
+    await pressEnter('coffee-producers')
+
+    expect(picker.emitted('update:modelValue')).toEqual([[['Nestor Lasso']]])
+    expect(document.activeElement).toBe(next)
+    next.remove()
+  })
+
+  it('stays put on return when there is nothing to pick', async () => {
+    await mountPicker({ modelValue: ['Nestor Lasso'] })
+    const next = addNextField()
+    await type('coffee-producers', 'nestor lasso')
+    await vi.waitFor(() => expect(byTestId('multi-hint')).not.toBeNull())
+
+    await pressEnter('coffee-producers')
+
+    expect(document.activeElement).not.toBe(next)
+    next.remove()
   })
 })

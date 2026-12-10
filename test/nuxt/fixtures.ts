@@ -82,6 +82,25 @@ export async function type(testId: string, value: string) {
   await flushPromises()
 }
 
+export async function pressEnter(testId: string) {
+  byTestId(testId)!.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    }),
+  )
+  await flushPromises()
+}
+
+export function addNextField() {
+  const next = document.createElement('input')
+  next.dataset.testid = 'next-field'
+  document.body.append(next)
+
+  return next
+}
+
 export async function submit(formTestId: string) {
   byTestId(formTestId)!.dispatchEvent(
     new Event('submit', { bubbles: true, cancelable: true }),
